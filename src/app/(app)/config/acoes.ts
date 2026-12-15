@@ -416,8 +416,9 @@ export async function salvarTabela(tabela: TabelaParaSalvar): Promise<EstadoDaAc
     const ordenadas = [...faixas].sort((a, b) => a.fipe_de_centavos - b.fipe_de_centavos);
     for (let i = 1; i < ordenadas.length; i++) {
       if (ordenadas[i].fipe_de_centavos <= ordenadas[i - 1].fipe_ate_centavos) {
+        const { data: c } = await supabase.from("categorias").select("nome").eq("id", categoria).maybeSingle();
         return {
-          erro: `Na categoria "${categoria}" há faixas que se sobrepõem. Cada valor FIPE só pode cair numa faixa.`,
+          erro: `Na categoria ${c?.nome ?? categoria} há faixas que se sobrepõem. Cada valor FIPE só pode cair numa faixa.`,
         };
       }
     }
