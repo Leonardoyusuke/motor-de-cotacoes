@@ -24,7 +24,10 @@ export function Funil({ cartoes, mostrarVendedor }: { cartoes: CartaoDoFunil[]; 
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   // No celular, uma etapa por vez.
-  const [aba, setAba] = useState<string>(ETAPAS[0].id);
+  // No celular aparece uma etapa por vez: abre na primeira que tem negociação.
+  const [aba, setAba] = useState<string>(
+    () => ETAPAS.find((e) => cartoes.some((c) => c.etapa === e.id))?.id ?? ETAPAS[0].id,
+  );
 
   const porEtapa = (etapa: string) => cartoes.filter((c) => c.etapa === etapa);
 

@@ -7,14 +7,23 @@ import { salvarNegociacao } from "../acoes";
 export const metadata: Metadata = { title: "Nova negociação" };
 
 export default async function NovaNegociacao() {
-  await exigirUsuario();
+  const { supabase, perfil } = await exigirUsuario();
+  const { data: bases } =
+    perfil.perfil === "admin"
+      ? await supabase.from("bases").select("id, nome").order("nome")
+      : { data: null };
   return (
     <div className="mx-auto max-w-3xl">
       <Cabecalho
         titulo="Nova negociação"
         descricao="Cadastre o cliente e o veículo. No próximo passo você compara os planos e gera a proposta."
       />
-      <FormularioNegociacao acao={salvarNegociacao} cancelar="/negociacoes" />
+      <FormularioNegociacao
+        acao={salvarNegociacao}
+        cancelar="/negociacoes"
+        bases={bases ?? undefined}
+        basePadrao={perfil.base_id}
+      />
     </div>
   );
 }

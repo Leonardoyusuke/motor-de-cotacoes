@@ -47,6 +47,8 @@ export async function salvarNegociacao(
   const veiculo_ano = anoTexto ? Number(anoTexto) : null;
   const veiculo_valor_fipe_centavos = reaisParaCentavos(texto("veiculo_valor_fipe"));
   const veiculo_uf = texto("veiculo_uf").toUpperCase() || null;
+  // Só o administrador escolhe a base; o vendedor cota sempre pela dele.
+  const baseEscolhida = perfil.perfil === "admin" ? texto("base_id") || null : null;
 
   if (cliente_nome.length < 2) return { erro: "Informe o nome do cliente." };
   if (cliente_celular.length < 10 || cliente_celular.length > 11) {
@@ -85,9 +87,17 @@ export async function salvarNegociacao(
     veiculo_fipe_referencia: texto("veiculo_fipe_referencia") || null,
   };
 
+  if (baseEscolhida) {
+    const { data: base } = await supabase.from("bases").select("id").eq("id", baseEscolhida).maybeSingle();
+    if (!base) return { erro: "Essa base não existe mais. Escolha outra." };
+  }
+
   let destino: string;
   if (id) {
-    const { error } = await supabase.from("negociacoes").update(campos).eq("id", id);
+    const { error } = await supabase
+      .from("negociacoes")
+      .update(baseEscolhida ? { ...campos, base_id: baseEscolhida } : campos)
+      .eq("id", id);
     if (error) return { erro: "Não deu pra salvar a negociação. Tente de novo." };
     await supabase.from("negociacao_eventos").insert({
       negociacao_id: id,
@@ -97,12 +107,13 @@ export async function salvarNegociacao(
     });
     destino = id;
   } else {
-    if (!perfil.base_id) {
+    const base_id = baseEscolhida ?? perfil.base_id;
+    if (!base_id) {
       return { erro: "Seu usuário está sem base. Peça ao administrador pra definir a sua base." };
     }
     const { data, error } = await supabase
       .from("negociacoes")
-      .insert({ ...campos, vendedor_id: perfil.id, base_id: perfil.base_id })
+      .insert({ ...campos, vendedor_id: perfil.id, base_id })
       .select("id")
       .single();
     if (error || !data) return { erro: "Não deu pra criar a negociação. Tente de novo." };

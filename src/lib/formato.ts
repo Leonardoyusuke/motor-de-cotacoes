@@ -6,13 +6,13 @@ export function formatarReais(centavos: number | null | undefined): string {
   const abs = Math.abs(Math.round(centavos));
   const reais = Math.floor(abs / 100).toLocaleString("pt-BR");
   const resto = String(abs % 100).padStart(2, "0");
-  return `${negativo ? "-" : ""}R$ ${reais},${resto}`;
+  return `${negativo ? "-" : ""}R$\u00a0${reais},${resto}`;
 }
 
 /** Só o número, sem o "R$": pra campos de formulário. */
 export function centavosParaCampo(centavos: number | null | undefined): string {
   if (centavos == null) return "";
-  return formatarReais(centavos).replace("R$ ", "");
+  return formatarReais(centavos).replace(/R\$\s/, "");
 }
 
 /**

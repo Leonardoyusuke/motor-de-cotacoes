@@ -44,10 +44,15 @@ export function FormularioNegociacao({
   acao,
   inicial,
   cancelar,
+  bases,
+  basePadrao,
 }: {
   acao: (estado: EstadoDaAcao, dados: FormData) => Promise<EstadoDaAcao>;
   inicial?: Negociacao;
   cancelar: string;
+  /** Só vem pro administrador: ele pode cotar por qualquer base. */
+  bases?: { id: string; nome: string }[];
+  basePadrao?: string | null;
 }) {
   const editando = Boolean(inicial);
 
@@ -282,6 +287,30 @@ export function FormularioNegociacao({
             </select>
             <p className="mt-1 text-xs text-suave">É o estado que define a regional e a tabela.</p>
           </div>
+          {bases && (
+            <div>
+              <label htmlFor="base_id" className="rotulo">
+                Base <span className="font-normal text-suave">(só o administrador troca)</span>
+              </label>
+              <select
+                id="base_id"
+                name="base_id"
+                defaultValue={inicial?.base_id ?? basePadrao ?? ""}
+                required
+                className="campo"
+              >
+                <option value="" disabled>
+                  Escolha a base
+                </option>
+                {bases.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.nome}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-suave">A base precisa atender a regional do estado.</p>
+            </div>
+          )}
           <div>
             <label htmlFor="veiculo_placa" className="rotulo">
               Placa <span className="font-normal text-suave">(opcional)</span>
