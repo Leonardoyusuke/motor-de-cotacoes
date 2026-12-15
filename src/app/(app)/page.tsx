@@ -1,0 +1,185 @@
+import Link from "next/link";
+import { Cabecalho, EtiquetaDeEtapa } from "@/components/ui";
+import { exigirUsuario } from "@/lib/auth";
+import { diaEmBrasilia, formatarData, hojeEmBrasilia, numeroDaCotacao } from "@/lib/formato";
+import { somarDias } from "@/lib/motor/normalizar";
+import { rotuloDoAno, type Negociacao, type Retrato } from "@/lib/negociacoes";
+import { resumoDaCotacao } from "@/lib/resumos";
+
+function Indicador({ rotulo, valor, detalhe }: { rotulo: string; valor: number; detalhe: string }) {
+  return (
+    <div className="cartao p-5">
+      <p className="sobrelinha">{rotulo}</p>
+      <p className="num mt-1 font-display text-4xl font-bold">{valor}</p>
+      <p className="mt-0.5 text-sm text-suave">{detalhe}</p>
+    </div>
+  );
+}
+
+export default async function Inicio({ searchParams }: PageProps<"/">) {
+  const { aviso } = await searchParams;
+  const { supabase, perfil } = await exigirUsuario();
+  const hoje = hojeEmBrasilia();
+  const inicioDoMes = `${hoje.slice(0, 8)}01`;
+  // Folga de um dia pro fuso; o filtro fino é feito abaixo, no dia de Brasília.
+  const desde = `${somarDias(inicioDoMes, -1)}T00:00:00Z`;
+
+  const [{ data: negociacoes }, { data: cotacoes }, { data: eventos }] = await Promise.all([
+    supabase
+      .from("negociacoes")
+      .select("*")
+      .order("atualizado_em", { ascending: false })
+      .limit(500)
+      .returns<Negociacao[]>(),
+    supabase
+      .from("cotacoes")
+      .select("id, numero, status, criado_em, valida_ate, negociacao_id, retrato")
+      .gte("criado_em", desde)
+      .order("criado_em", { ascending: false })
+      .limit(500)
+      .returns<
+        {
+          id: string;
+          numero: number;
+          status: string;
+          criado_em: string;
+          valida_ate: string | null;
+          negociacao_id: string;
+          retrato: Retrato;
+        }[]
+      >(),
+    supabase
+      .from("negociacao_eventos")
+      .select("tipo, descricao, criado_em")
+      .gte("criado_em", desde)
+      .in("tipo", ["proposta_enviada", "etapa_alterada"])
+      .limit(1000),
+  ]);
+
+  const lista = negociacoes ?? [];
+  const abertas = lista.filter((n) => n.etapa !== "venda" && n.etapa !== "perdida");
+  const cotacoesHoje = (cotacoes ?? []).filter((c) => diaEmBrasilia(c.criado_em) === hoje);
+  const enviadasHoje = (eventos ?? []).filter(
+    (e) => e.tipo === "proposta_enviada" && diaEmBrasilia(e.criado_em) === hoje,
+  );
+  const vendasNoMes = (eventos ?? []).filter(
+    (e) =>
+      e.tipo === "etapa_alterada" &&
+      e.descricao.includes('para "Venda"') &&
+      diaEmBrasilia(e.criado_em) >= inicioDoMes,
+  );
+
+  // Propostas que vencem em até 2 dias, de negociações ainda abertas.
+  const idsAbertas = new Set(abertas.map((n) => n.id));
+  const vistos = new Set<string>();
+  const vencendo = (cotacoes ?? []).filter((c) => {
+    if (vistos.has(c.negociacao_id)) return false; // só a mais recente de cada negociação
+    vistos.add(c.negociacao_id);
+    return (
+      c.status === "ok" &&
+      c.valida_ate != null &&
+      idsAbertas.has(c.negociacao_id) &&
+      c.valida_ate >= hoje &&
+      c.valida_ate <= somarDias(hoje, 2)
+    );
+  });
+
+  const primeiroNome = perfil.nome.trim().split(/\s+/)[0] || "olá";
+
+  return (
+    <>
+      <Cabecalho
+        titulo={`Bom trabalho, ${primeiroNome}.`}
+        descricao={`O resumo de hoje, ${formatarData(hoje)}${perfil.perfil === "admin" ? ", de toda a operação" : ""}.`}
+      >
+        <Link href="/negociacoes/nova" className="btn-primario">
+          Nova negociação
+        </Link>
+      </Cabecalho>
+
+      {aviso === "restrito" && (
+        <p role="status" className="mb-5 rounded-xl bg-ambar-claro px-4 py-3 text-sm text-amber-900">
+          A Configuração é só para administradores.
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Indicador rotulo="Negociações abertas" valor={abertas.length} detalhe="ainda no funil" />
+        <Indicador rotulo="Cotações hoje" valor={cotacoesHoje.length} detalhe="geradas no dia" />
+        <Indicador rotulo="Propostas enviadas" valor={enviadasHoje.length} detalhe="pelo WhatsApp, hoje" />
+        <Indicador rotulo="Vendas no mês" valor={vendasNoMes.length} detalhe="fechadas desde o dia 1º" />
+      </div>
+
+      {vencendo.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-3 text-lg font-bold">Propostas vencendo</h2>
+          <ul className="cartao divide-y divide-linha border-ambar">
+            {vencendo.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/negociacoes/${c.negociacao_id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-papel"
+                >
+                  <span>
+                    <span className="font-semibold">{c.retrato.cliente.nome}</span>
+                    <span className="text-suave"> · proposta nº {numeroDaCotacao(c.numero)}</span>
+                  </span>
+                  <span className="etiqueta bg-ambar-claro text-amber-900">
+                    {c.valida_ate === hoje ? "vence hoje" : `vence em ${formatarData(c.valida_ate)}`}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Pra dar sequência</h2>
+          <Link href="/negociacoes" className="text-sm font-semibold text-verde hover:underline">
+            Ver o funil
+          </Link>
+        </div>
+        {abertas.length === 0 ? (
+          <div className="cartao border-dashed p-8 text-center shadow-none">
+            <p className="font-display text-lg font-semibold">Nenhuma negociação aberta.</p>
+            <p className="mt-1 text-sm text-suave">Cadastre um cliente e gere a primeira proposta.</p>
+            <Link href="/negociacoes/nova" className="btn-primario mt-4">
+              Nova negociação
+            </Link>
+          </div>
+        ) : (
+          <ul className="cartao divide-y divide-linha">
+            {abertas.slice(0, 8).map((n) => {
+              const ultima = (cotacoes ?? []).find((c) => c.negociacao_id === n.id);
+              return (
+                <li key={n.id}>
+                  <Link
+                    href={`/negociacoes/${n.id}`}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-papel"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{n.cliente_nome}</span>
+                      <span className="block truncate text-sm text-suave">
+                        {n.veiculo_marca} {n.veiculo_modelo} · {rotuloDoAno(n.veiculo_ano)}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      {ultima && (
+                        <span className="num text-sm font-semibold">
+                          {resumoDaCotacao(ultima.retrato)}
+                        </span>
+                      )}
+                      <EtiquetaDeEtapa etapa={n.etapa} />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}

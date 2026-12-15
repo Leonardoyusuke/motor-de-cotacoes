@@ -1,26 +1,96 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Baluarte: verde-tinta, âmbar de farol e papel quente. */
+  --color-tinta: #0e2a24;
+  --color-tinta-2: #14362e;
+  --color-verde: #0f6b55;
+  --color-verde-forte: #0a4f3f;
+  --color-verde-claro: #e3f1ec;
+  --color-ambar: #f2a93b;
+  --color-ambar-claro: #fdf1da;
+  --color-papel: #f6f4ee;
+  --color-linha: #e2ded3;
+  --color-suave: #5d6a65;
+  --color-perigo: #b3372b;
+  --color-perigo-claro: #fbe9e6;
+
+  --font-sans: var(--font-corpo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-titulo), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-cartao: 0 1px 2px rgb(14 42 36 / 0.05), 0 8px 24px -12px rgb(14 42 36 / 0.12);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* Números de dinheiro alinham melhor com algarismos de largura fixa. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-verde);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .campo {
+    @apply block w-full rounded-lg border border-linha bg-white px-3 py-2.5 text-[15px] text-tinta shadow-xs placeholder:text-suave/60 focus:border-verde focus:outline-none focus:ring-2 focus:ring-verde/20 disabled:bg-papel disabled:text-suave;
+  }
+  .rotulo {
+    @apply mb-1 block text-[13px] font-semibold text-tinta;
+  }
+  .btn,
+  .btn-primario,
+  .btn-ambar,
+  .btn-secundario,
+  .btn-perigo {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primario {
+    @apply bg-verde text-white hover:bg-verde-forte;
+  }
+  .btn-ambar {
+    @apply bg-ambar text-tinta hover:brightness-95;
+  }
+  .btn-secundario {
+    @apply border border-linha bg-white text-tinta hover:bg-papel;
+  }
+  .btn-perigo {
+    @apply border border-perigo/30 bg-white text-perigo hover:bg-perigo-claro;
+  }
+  .btn-pequeno {
+    @apply min-h-9 px-3 py-1.5 text-[13px];
+  }
+  .cartao {
+    @apply rounded-2xl border border-linha bg-white shadow-cartao;
+  }
+  .etiqueta {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .sobrelinha {
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-suave;
+  }
+}
+
+@media print {
+  .nao-imprimir {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
 }
