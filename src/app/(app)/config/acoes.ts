@@ -17,8 +17,14 @@ function atualizar() {
 /** Traduz os erros mais comuns do banco pra quem está na tela. */
 function traduzir(mensagem: string, padrao: string): string {
   if (/duplicate key|already exists/i.test(mensagem)) return "Já existe um cadastro com esse nome.";
-  if (/foreign key|violates/i.test(mensagem)) {
+  if (/update or delete on table/i.test(mensagem)) {
     return "Não dá pra apagar: esse cadastro está em uso em outro lugar do sistema.";
+  }
+  if (/violates foreign key/i.test(mensagem)) {
+    return "Esse cadastro aponta pra algo que não existe mais. Recarregue a página e tente de novo.";
+  }
+  if (/violates check constraint/i.test(mensagem)) {
+    return "Há um valor inválido: confira se não tem valor negativo nem data de fim antes da de início.";
   }
   if (/row-level security|permission denied/i.test(mensagem)) {
     return "Só o administrador pode fazer isso.";
@@ -300,10 +306,15 @@ export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<Es
   if (origem) {
     const { data: o } = await supabase
       .from("tabelas")
-      .select("regional_id, regionais(nome)")
+      .select("regional_id, vigente_de, regionais(nome)")
       .eq("id", origem)
-      .maybeSingle<{ regional_id: string; regionais: { nome: string } | null }>();
+      .maybeSingle<{ regional_id: string; vigente_de: string; regionais: { nome: string } | null }>();
     if (!o) return { erro: "Tabela de origem não encontrada." };
+    if (dados.get("encerrar_origem") === "on" && vigente_de <= o.vigente_de) {
+      return {
+        erro: "Pra encerrar a tabela de origem na véspera, a nova vigência precisa começar depois do início dela. Mude a data ou desmarque o encerramento.",
+      };
+    }
     id = `${o.regional_id}-${vigente_de}`;
     nome ||= `Tabela ${vigente_de.slice(0, 4)} — ${o.regionais?.nome ?? o.regional_id} (${vigente_de.slice(8)}/${vigente_de.slice(5, 7)})`;
     const { error } = await supabase.rpc("duplicar_tabela", {
@@ -325,6 +336,8 @@ export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<Es
     if (!regional) return { erro: "Escolha a regional." };
     if (!lista_de_veiculos) return { erro: "Escolha a lista de veículos." };
     if (nome.length < 2) return { erro: "Informe o nome da tabela." };
+    const adesao = texto(dados, "adesao_padrao") ? reaisParaCentavos(texto(dados, "adesao_padrao")) : 0;
+    if (adesao === null || adesao < 0) return { erro: "A adesão padrão precisa ser um valor em reais, sem sinal de menos." };
     id = `${regional}-${vigente_de}`;
     const { error } = await supabase.from("tabelas").insert({
       id,
@@ -332,7 +345,7 @@ export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<Es
       nome,
       vigente_de,
       vigente_ate: null,
-      adesao_padrao_centavos: reaisParaCentavos(texto(dados, "adesao_padrao")) ?? 0,
+      adesao_padrao_centavos: adesao,
       lista_de_veiculos,
     });
     if (error) {

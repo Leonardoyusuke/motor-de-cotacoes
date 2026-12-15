@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BotaoEnviar, Formulario } from "@/components/formulario";
 import type { EstadoDaAcao } from "@/lib/auth";
 import {
@@ -81,6 +81,11 @@ export function FormularioNegociacao({
 
   const tipoFipe = TIPOS.find((t) => t.id === tipo)!.fipe;
 
+  // Cada escolha na FIPE ganha um número. Resposta de uma escolha anterior, que
+  // chega atrasada, é ignorada: senão ela trocaria o ano e o valor do veículo
+  // por baixo do que o vendedor está vendo.
+  const pedido = useRef(0);
+
   function limparVeiculo() {
     setMarca("");
     setModelo("");
@@ -115,6 +120,7 @@ export function FormularioNegociacao({
 
   function trocarTipo(novo: Tipo) {
     if (novo === tipo) return;
+    pedido.current++;
     setTipo(novo);
     setMarcaFipe(null);
     setModeloFipe(null);
@@ -125,6 +131,7 @@ export function FormularioNegociacao({
   }
 
   async function escolherMarca(opcao: Opcao | null) {
+    const meu = ++pedido.current;
     setMarcaFipe(opcao);
     setModeloFipe(null);
     setAnoFipe(null);
@@ -135,14 +142,17 @@ export function FormularioNegociacao({
     setMarca(opcao.name);
     setCarregando("modelos");
     try {
-      setModelos(await buscarNaFipe<Opcao[]>(`${tipoFipe}/brands/${opcao.code}/models`));
+      const lista = await buscarNaFipe<Opcao[]>(`${tipoFipe}/brands/${opcao.code}/models`);
+      if (meu !== pedido.current) return;
+      setModelos(lista);
       setCarregando("");
     } catch (e) {
-      falhaNaFipe(e);
+      if (meu === pedido.current) falhaNaFipe(e);
     }
   }
 
   async function escolherModelo(opcao: Opcao | null) {
+    const meu = ++pedido.current;
     setModeloFipe(opcao);
     setAnoFipe(null);
     setAnos([]);
@@ -152,25 +162,33 @@ export function FormularioNegociacao({
     setModelo(opcao.name);
     setCarregando("anos");
     try {
-      setAnos(
-        await buscarNaFipe<Opcao[]>(
-          `${tipoFipe}/brands/${marcaFipe.code}/models/${opcao.code}/years`,
-        ),
+      const lista = await buscarNaFipe<Opcao[]>(
+        `${tipoFipe}/brands/${marcaFipe.code}/models/${opcao.code}/years`,
       );
+      if (meu !== pedido.current) return;
+      setAnos(lista);
       setCarregando("");
     } catch (e) {
-      falhaNaFipe(e);
+      if (meu === pedido.current) falhaNaFipe(e);
     }
   }
 
   async function escolherAno(opcao: Opcao | null) {
+    const meu = ++pedido.current;
     setAnoFipe(opcao);
-    if (!opcao || !marcaFipe || !modeloFipe) return;
+    if (!opcao || !marcaFipe || !modeloFipe) {
+      // Voltou pro "escolha o ano": o ano e o valor de antes não valem mais.
+      setAno("");
+      setValor("");
+      setCarregando("");
+      return;
+    }
     setCarregando("valor");
     try {
       const v = await buscarNaFipe<ValorFipe>(
         `${tipoFipe}/brands/${marcaFipe.code}/models/${modeloFipe.code}/years/${opcao.code}`,
       );
+      if (meu !== pedido.current) return;
       // Marca e modelo vão escritos como a FIPE escreve: é assim que a lista de veículos casa.
       setMarca(v.brand);
       setModelo(v.model);
@@ -180,7 +198,7 @@ export function FormularioNegociacao({
       setFipeReferencia(v.referenceMonth);
       setCarregando("");
     } catch (e) {
-      falhaNaFipe(e);
+      if (meu === pedido.current) falhaNaFipe(e);
     }
   }
 

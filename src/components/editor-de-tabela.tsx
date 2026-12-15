@@ -80,8 +80,11 @@ function Percentual({
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={() => {
-          const numero = Number(texto.replace(/\./g, "").replace(",", "."));
-          const novo = texto.trim() === "" || !Number.isFinite(numero) || numero < 0 ? null : Math.round(numero * 100);
+          // "7,5" e "7.5" são 7,5%. Só existe ponto de milhar quando há vírgula.
+          const limpo = texto.replace(/[\s%]/g, "");
+          const numero = Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
+          const novo =
+            limpo === "" || !Number.isFinite(numero) || numero < 0 || numero > 100 ? null : Math.round(numero * 100);
           setTexto(formatar(novo));
           if (novo !== bps) aoMudar(novo);
         }}

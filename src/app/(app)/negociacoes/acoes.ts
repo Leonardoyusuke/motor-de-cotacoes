@@ -238,12 +238,11 @@ export async function gerarCotacao(
       fipe_codigo: negociacao.veiculo_fipe_codigo,
       fipe_referencia: negociacao.veiculo_fipe_referencia,
     },
-    vendedor: {
-      id: vendedor?.id ?? perfil.id,
-      nome: vendedor?.nome ?? perfil.nome,
-      whatsapp: vendedor?.whatsapp ?? perfil.whatsapp,
-      email: vendedor?.email ?? perfil.email,
-    },
+    // O contato da proposta é o do dono da negociação, inteiro. Não se mistura
+    // o nome de um com o WhatsApp de outro quando o administrador cota por ele.
+    vendedor: vendedor
+      ? { id: vendedor.id, nome: vendedor.nome, whatsapp: vendedor.whatsapp, email: vendedor.email }
+      : { id: perfil.id, nome: perfil.nome, whatsapp: perfil.whatsapp, email: perfil.email },
     cotado_por: { id: perfil.id, nome: perfil.nome },
     base: { id: negociacao.base_id, nome: base?.nome ?? negociacao.base_id },
   };

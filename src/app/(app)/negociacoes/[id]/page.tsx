@@ -11,13 +11,14 @@ import {
 } from "@/components/ui";
 import { exigirUsuario } from "@/lib/auth";
 import {
+  NOMES_DAS_UFS,
+  diaEmBrasilia,
   formatarCelular,
   formatarData,
   formatarDataHora,
   formatarReais,
   hojeEmBrasilia,
   linkDoWhatsApp,
-  NOMES_DAS_UFS,
   numeroDaCotacao,
 } from "@/lib/formato";
 import { MARCA } from "@/lib/marca";
@@ -164,7 +165,7 @@ export default async function PaginaDaNegociacao({
                           </p>
                           <p className="text-sm text-suave">
                             Gerada em {formatarDataHora(c.criado_em)}
-                            {c.data !== c.criado_em.slice(0, 10) && c.data !== hoje
+                            {c.data !== diaEmBrasilia(c.criado_em)
                               ? ` · tabela do dia ${formatarData(c.data)}`
                               : ""}
                           </p>

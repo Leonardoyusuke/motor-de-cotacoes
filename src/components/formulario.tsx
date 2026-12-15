@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { useFormStatus } from "react-dom";
+import { createContext, useActionState, useContext, useEffect, useRef, useTransition } from "react";
 import type { EstadoDaAcao } from "@/lib/auth";
 
 type Acao = (estado: EstadoDaAcao, dados: FormData) => Promise<EstadoDaAcao>;
+
+/** Diz aos botões do formulário que o envio está em andamento. */
+const Enviando = createContext(false);
 
 /**
  * Formulário ligado a uma ação do servidor: mostra o erro ou o "salvo" que a
@@ -21,7 +23,8 @@ export function Formulario({
   className?: string;
   limparAoSalvar?: boolean;
 }) {
-  const [estado, enviar] = useActionState(acao, {});
+  const [estado, enviar, enviando] = useActionState(acao, {});
+  const [, iniciar] = useTransition();
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -29,9 +32,23 @@ export function Formulario({
   }, [estado, limparAoSalvar]);
 
   return (
-    <form ref={ref} action={enviar} className={className}>
-      {children}
-      <Mensagem estado={estado} />
+    <form
+      ref={ref}
+      className={className}
+      // Envio pelo onSubmit, e não pelo "action" do form: com "action" o React
+      // limpa os campos quando a ação volta, mesmo que ela volte com erro, e o
+      // vendedor perderia o que digitou por causa de um celular incompleto.
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        const botao = (evento.nativeEvent as SubmitEvent).submitter;
+        const dados = new FormData(evento.currentTarget, botao);
+        iniciar(() => enviar(dados));
+      }}
+    >
+      <Enviando.Provider value={enviando}>
+        {children}
+        <Mensagem estado={estado} />
+      </Enviando.Provider>
     </form>
   );
 }
@@ -61,7 +78,7 @@ export function BotaoEnviar({
   enviando = "Salvando…",
   ...resto
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { enviando?: string }) {
-  const { pending } = useFormStatus();
+  const pending = useContext(Enviando);
   return (
     <button type="submit" className={className} disabled={pending || resto.disabled} {...resto}>
       {pending ? enviando : children}
@@ -76,7 +93,7 @@ export function BotaoConfirmar({
   className = "btn-perigo btn-pequeno",
   ...resto
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { pergunta: string }) {
-  const { pending } = useFormStatus();
+  const pending = useContext(Enviando);
   return (
     <button
       type="submit"

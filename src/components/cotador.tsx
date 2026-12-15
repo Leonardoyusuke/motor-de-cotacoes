@@ -31,6 +31,14 @@ function PlanoCartao({
   aoCombinarAdesao: (centavos: number | null) => void;
 }) {
   const [adesao, setAdesao] = useState(centavosParaCampo(plano.adesao_final_centavos));
+  // Se a adesão do plano mudar por fora (outra data de cotação, outra tabela),
+  // o campo acompanha. Sem isso ele mostraria a adesão da tabela anterior e, ao
+  // sair do campo, ela seria gravada como se tivesse sido combinada.
+  const [adesaoVista, setAdesaoVista] = useState(plano.adesao_final_centavos);
+  if (plano.adesao_final_centavos !== adesaoVista) {
+    setAdesaoVista(plano.adesao_final_centavos);
+    setAdesao(centavosParaCampo(plano.adesao_final_centavos));
+  }
   const comDesconto = plano.mensalidade_final_centavos !== plano.mensalidade_original_centavos;
   const marcados = new Set(plano.adicionais_marcados);
 

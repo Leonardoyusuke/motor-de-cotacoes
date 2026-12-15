@@ -6,6 +6,16 @@ import { somarDias } from "@/lib/motor/normalizar";
 import { rotuloDoAno, type Negociacao, type Retrato } from "@/lib/negociacoes";
 import { resumoDaCotacao } from "@/lib/resumos";
 
+interface CotacaoResumida {
+  id: string;
+  numero: number;
+  status: string;
+  criado_em: string;
+  valida_ate: string | null;
+  negociacao_id: string;
+  retrato: Retrato;
+}
+
 function Indicador({ rotulo, valor, detalhe }: { rotulo: string; valor: number; detalhe: string }) {
   return (
     <div className="cartao p-5">
@@ -24,6 +34,11 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
   // Folga de um dia pro fuso; o filtro fino é feito abaixo, no dia de Brasília.
   const desde = `${somarDias(inicioDoMes, -1)}T00:00:00Z`;
 
+  // Cotações dos últimos 8 dias: cobre as de hoje e qualquer proposta que ainda
+  // não venceu (a validade é de 7 dias), mesmo na virada do mês.
+  const cotacoesDesde = `${somarDias(hoje, -8)}T00:00:00Z`;
+  const CAMPOS_DA_COTACAO = "id, numero, status, criado_em, valida_ate, negociacao_id, retrato";
+
   const [{ data: negociacoes }, { data: cotacoes }, { data: eventos }] = await Promise.all([
     supabase
       .from("negociacoes")
@@ -33,24 +48,14 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
       .returns<Negociacao[]>(),
     supabase
       .from("cotacoes")
-      .select("id, numero, status, criado_em, valida_ate, negociacao_id, retrato")
-      .gte("criado_em", desde)
+      .select(CAMPOS_DA_COTACAO)
+      .gte("criado_em", cotacoesDesde)
       .order("criado_em", { ascending: false })
-      .limit(500)
-      .returns<
-        {
-          id: string;
-          numero: number;
-          status: string;
-          criado_em: string;
-          valida_ate: string | null;
-          negociacao_id: string;
-          retrato: Retrato;
-        }[]
-      >(),
+      .limit(1000)
+      .returns<CotacaoResumida[]>(),
     supabase
       .from("negociacao_eventos")
-      .select("tipo, descricao, criado_em")
+      .select("tipo, descricao, criado_em, negociacao_id")
       .gte("criado_em", desde)
       .in("tipo", ["proposta_enviada", "etapa_alterada"])
       .limit(1000),
@@ -62,11 +67,19 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
   const enviadasHoje = (eventos ?? []).filter(
     (e) => e.tipo === "proposta_enviada" && diaEmBrasilia(e.criado_em) === hoje,
   );
-  const vendasNoMes = (eventos ?? []).filter(
-    (e) =>
-      e.tipo === "etapa_alterada" &&
-      e.descricao.includes('para "Venda"') &&
-      diaEmBrasilia(e.criado_em) >= inicioDoMes,
+  // Venda do mês: foi pra "Venda" neste mês e continua lá. Uma negociação conta
+  // uma vez só, mesmo que tenha ido e voltado.
+  const etapaAtual = new Map(lista.map((n) => [n.id, n.etapa]));
+  const vendasNoMes = new Set(
+    (eventos ?? [])
+      .filter(
+        (e) =>
+          e.tipo === "etapa_alterada" &&
+          e.descricao.includes('para "Venda"') &&
+          diaEmBrasilia(e.criado_em) >= inicioDoMes &&
+          etapaAtual.get(e.negociacao_id) === "venda",
+      )
+      .map((e) => e.negociacao_id),
   );
 
   // Propostas que vencem em até 2 dias, de negociações ainda abertas.
@@ -83,6 +96,25 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
       c.valida_ate <= somarDias(hoje, 2)
     );
   });
+
+  // Última cotação das negociações em destaque, de qualquer data.
+  const emDestaque = abertas.slice(0, 8);
+  const { data: cotacoesEmDestaque } = emDestaque.length
+    ? await supabase
+        .from("cotacoes")
+        .select(CAMPOS_DA_COTACAO)
+        .in(
+          "negociacao_id",
+          emDestaque.map((n) => n.id),
+        )
+        .order("criado_em", { ascending: false })
+        .limit(200)
+        .returns<CotacaoResumida[]>()
+    : { data: [] as CotacaoResumida[] };
+  const ultimaCotacao = new Map<string, CotacaoResumida>();
+  for (const c of cotacoesEmDestaque ?? []) {
+    if (!ultimaCotacao.has(c.negociacao_id)) ultimaCotacao.set(c.negociacao_id, c);
+  }
 
   const primeiroNome = perfil.nome.trim().split(/\s+/)[0] || "olá";
 
@@ -107,7 +139,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
         <Indicador rotulo="Negociações abertas" valor={abertas.length} detalhe="ainda no funil" />
         <Indicador rotulo="Cotações hoje" valor={cotacoesHoje.length} detalhe="geradas no dia" />
         <Indicador rotulo="Propostas enviadas" valor={enviadasHoje.length} detalhe="pelo WhatsApp, hoje" />
-        <Indicador rotulo="Vendas no mês" valor={vendasNoMes.length} detalhe="fechadas desde o dia 1º" />
+        <Indicador rotulo="Vendas no mês" valor={vendasNoMes.size} detalhe="fechadas desde o dia 1º" />
       </div>
 
       {vencendo.length > 0 && (
@@ -151,8 +183,8 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
           </div>
         ) : (
           <ul className="cartao divide-y divide-linha">
-            {abertas.slice(0, 8).map((n) => {
-              const ultima = (cotacoes ?? []).find((c) => c.negociacao_id === n.id);
+            {emDestaque.map((n) => {
+              const ultima = ultimaCotacao.get(n.id);
               return (
                 <li key={n.id}>
                   <Link
