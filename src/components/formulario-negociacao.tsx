@@ -65,12 +65,13 @@ export function FormularioNegociacao({
   const [fipeReferencia, setFipeReferencia] = useState(inicial?.veiculo_fipe_referencia ?? "");
 
   const [marcas, setMarcas] = useState<Opcao[]>([]);
+  const [marcasDe, setMarcasDe] = useState("");
   const [modelos, setModelos] = useState<Opcao[]>([]);
   const [anos, setAnos] = useState<Opcao[]>([]);
   const [marcaFipe, setMarcaFipe] = useState<Opcao | null>(null);
   const [modeloFipe, setModeloFipe] = useState<Opcao | null>(null);
   const [anoFipe, setAnoFipe] = useState<Opcao | null>(null);
-  const [carregando, setCarregando] = useState<"" | "marcas" | "modelos" | "anos" | "valor">("");
+  const [carregando, setCarregando] = useState<"" | "modelos" | "anos" | "valor">("");
   const [avisoFipe, setAvisoFipe] = useState("");
 
   const tipoFipe = TIPOS.find((t) => t.id === tipo)!.fipe;
@@ -94,12 +95,11 @@ export function FormularioNegociacao({
   useEffect(() => {
     if (modo !== "fipe") return;
     let vivo = true;
-    setCarregando("marcas");
     buscarNaFipe<Opcao[]>(`${tipoFipe}/brands`).then(
       (lista) => {
         if (!vivo) return;
         setMarcas(lista);
-        setCarregando("");
+        setMarcasDe(tipoFipe);
       },
       (e) => vivo && falhaNaFipe(e),
     );
@@ -330,10 +330,10 @@ export function FormularioNegociacao({
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Combo
               rotulo="Marca"
-              opcoes={marcas}
+              opcoes={marcasDe === tipoFipe ? marcas : []}
               valor={marcaFipe}
               aoEscolher={escolherMarca}
-              carregando={carregando === "marcas"}
+              carregando={marcasDe !== tipoFipe}
               placeholder="Digite a marca"
             />
             <Combo

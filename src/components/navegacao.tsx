@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Logo } from "./logo";
 
 interface Item {
@@ -101,9 +101,12 @@ export function Navegacao({
   const [aberto, setAberto] = useState(false);
   const caminho = usePathname();
 
-  useEffect(() => {
+  // Trocar de página fecha o menu do celular.
+  const [caminhoVisto, setCaminhoVisto] = useState(caminho);
+  if (caminho !== caminhoVisto) {
+    setCaminhoVisto(caminho);
     setAberto(false);
-  }, [caminho]);
+  }
 
   const rodape = (
     <div className="border-t border-white/10 pt-4">

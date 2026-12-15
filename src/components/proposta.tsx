@@ -21,7 +21,9 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
   return (
     <article
       className={`relative flex flex-col rounded-2xl border bg-white p-5 sm:p-6 print:break-inside-avoid ${
-        destaque ? "border-tinta shadow-cartao ring-2 ring-tinta" : "border-linha"
+        destaque
+          ? "border-tinta shadow-cartao ring-2 ring-tinta"
+          : "border-linha"
       }`}
     >
       {destaque && (
@@ -30,7 +32,9 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
         </span>
       )}
       <h3 className="text-xl font-bold">{plano.nome}</h3>
-      {plano.descricao && <p className="text-sm text-suave">{plano.descricao}</p>}
+      {plano.descricao && (
+        <p className="text-sm text-suave">{plano.descricao}</p>
+      )}
 
       <p className="mt-4">
         <span className="num font-display text-4xl font-bold leading-none">
@@ -49,13 +53,17 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
 
       {marcados.length > 0 && (
         <div className="mt-4 rounded-xl bg-ambar-claro p-3">
-          <p className="sobrelinha text-amber-900">Adicionais incluídos na mensalidade</p>
+          <p className="sobrelinha text-amber-900">
+            Adicionais incluídos na mensalidade
+          </p>
           <ul className="mt-1.5 space-y-1 text-sm">
             {marcados.map((a) => (
               <li key={a.adicional} className="flex justify-between gap-3">
                 <span>{a.nome}</span>
                 <span className="num shrink-0 font-semibold">
-                  {a.preco_centavos > 0 ? `+ ${formatarReais(a.preco_centavos)}` : "sem custo"}
+                  {a.preco_centavos > 0
+                    ? `+ ${formatarReais(a.preco_centavos)}`
+                    : "sem custo"}
                 </span>
               </li>
             ))}
@@ -119,7 +127,13 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
   );
 }
 
-function Dado({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+function Dado({
+  rotulo,
+  children,
+}: {
+  rotulo: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <dt className="sobrelinha">{rotulo}</dt>
@@ -149,7 +163,8 @@ export function Proposta({
   const vencida = hoje > validaAte;
   const escolhido = r.planos.find((p) => p.selecionado);
   const primeiroNome = retrato.cliente.nome.trim().split(/\s+/)[0];
-  const vendedorPrimeiroNome = retrato.vendedor.nome.trim().split(/\s+/)[0] || "o vendedor";
+  const vendedorPrimeiroNome =
+    retrato.vendedor.nome.trim().split(/\s+/)[0] || "o vendedor";
   const whatsapp = retrato.vendedor.whatsapp
     ? linkDoWhatsApp(
         retrato.vendedor.whatsapp,
@@ -174,14 +189,20 @@ export function Proposta({
           </div>
           <h1 className="mt-7 max-w-xl text-[26px] font-bold leading-tight sm:text-3xl">
             {primeiroNome}, aqui está a proteção do seu{" "}
-            <span className="text-ambar">{retrato.veiculo.modelo.split(" ")[0]}</span>.
+            <span className="text-ambar">
+              {retrato.veiculo.modelo.split(" ")[0]}
+            </span>
+            .
           </h1>
         </header>
 
         {vencida && (
-          <p role="status" className="bg-perigo-claro px-5 py-3 text-sm font-semibold text-perigo sm:px-8">
-            Esta proposta venceu em {formatarData(validaAte)}. Os valores podem ter mudado: peça
-            uma nova ao seu vendedor.
+          <p
+            role="status"
+            className="bg-perigo-claro px-5 py-3 text-sm font-semibold text-perigo sm:px-8"
+          >
+            Esta proposta venceu em {formatarData(validaAte)}. Os valores podem
+            ter mudado: peça uma nova ao seu vendedor.
           </p>
         )}
 
@@ -195,32 +216,44 @@ export function Proposta({
             </span>
           </Dado>
           <Dado rotulo="Valor FIPE">
-            <span className="num">{formatarReais(retrato.veiculo.valor_fipe_centavos)}</span>
+            <span className="num">
+              {formatarReais(retrato.veiculo.valor_fipe_centavos)}
+            </span>
           </Dado>
           <Dado rotulo="Circula em">
-            {retrato.veiculo.uf ? (NOMES_DAS_UFS[retrato.veiculo.uf] ?? retrato.veiculo.uf) : r.regional_nome}
+            {retrato.veiculo.uf
+              ? (NOMES_DAS_UFS[retrato.veiculo.uf] ?? retrato.veiculo.uf)
+              : r.regional_nome}
           </Dado>
         </dl>
 
         <section className="bg-papel px-5 py-7 sm:px-8">
           <h2 className="text-lg font-bold">
             {escolhido
-              ? "O plano que você escolheu"
+              ? r.planos.length > 1
+                ? "O plano que você escolheu, e a outra opção"
+                : "O plano que você escolheu"
               : r.planos.length > 1
                 ? "Escolha o plano que combina com você"
                 : "O plano para o seu veículo"}
           </h2>
-          <div className={`mt-5 grid gap-5 ${r.planos.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {r.planos.map((p) => (
-              <Plano key={p.plano} plano={p} destaque={p.selecionado} />
-            ))}
+          <div
+            className={`mt-5 grid gap-5 ${r.planos.length > 1 ? "md:grid-cols-2" : ""}`}
+          >
+            {[...r.planos]
+              .sort((a, b) => Number(b.selecionado) - Number(a.selecionado))
+              .map((p) => (
+                <Plano key={p.plano} plano={p} destaque={p.selecionado} />
+              ))}
           </div>
         </section>
 
         <section className="grid gap-5 border-t border-linha px-5 py-6 sm:grid-cols-3 sm:px-8">
           <div>
             <p className="sobrelinha">Adesão (uma vez)</p>
-            <p className="num mt-1 text-xl font-bold">{formatarReais(r.adesao_final_centavos)}</p>
+            <p className="num mt-1 text-xl font-bold">
+              {formatarReais(r.adesao_final_centavos)}
+            </p>
             <p className="text-sm text-suave">
               {r.adesao_final_centavos !== r.adesao_original_centavos ? (
                 <>
@@ -240,7 +273,8 @@ export function Proposta({
               {formatarReais(r.participacao.valor_centavos)}
             </p>
             <p className="text-sm text-suave">
-              {r.participacao.tipo === "percentual" && r.participacao.bps != null
+              {r.participacao.tipo === "percentual" &&
+              r.participacao.bps != null
                 ? `${(r.participacao.bps / 100).toLocaleString("pt-BR")}% da FIPE. `
                 : ""}
               Só se você precisar acionar (batida, roubo…).
@@ -264,7 +298,9 @@ export function Proposta({
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">
               Seu vendedor
             </p>
-            <p className="mt-1 text-lg font-bold">{retrato.vendedor.nome || "Equipe de vendas"}</p>
+            <p className="mt-1 text-lg font-bold">
+              {retrato.vendedor.nome || "Equipe de vendas"}
+            </p>
             {retrato.vendedor.whatsapp && (
               <p className="num text-sm text-white/75">
                 WhatsApp {formatarCelular(retrato.vendedor.whatsapp)}
@@ -278,18 +314,24 @@ export function Proposta({
               rel="noopener noreferrer"
               className="btn-ambar nao-imprimir"
             >
-              {vencida ? "Pedir nova proposta" : `Falar com ${vendedorPrimeiroNome} no WhatsApp`}
+              {vencida
+                ? "Pedir nova proposta"
+                : `Falar com ${vendedorPrimeiroNome} no WhatsApp`}
             </a>
           )}
         </section>
 
         <footer className="px-5 py-5 text-xs leading-relaxed text-suave sm:px-8">
           <p>
-            Proposta nº <span className="num">{numeroDaCotacao(numero)}</span>, emitida em{" "}
-            <span className="num">{formatarData(retrato.entrada.data)}</span> e válida até{" "}
-            <span className="num">{formatarData(validaAte)}</span>. {MARCA.rodape}
+            Proposta nº <span className="num">{numeroDaCotacao(numero)}</span>,
+            emitida em{" "}
+            <span className="num">{formatarData(retrato.entrada.data)}</span> e
+            válida até <span className="num">{formatarData(validaAte)}</span>.{" "}
+            {MARCA.rodape}
           </p>
-          <p className="mt-1.5 font-semibold text-tinta">{MARCA.nomeCompleto}</p>
+          <p className="mt-1.5 font-semibold text-tinta">
+            {MARCA.nomeCompleto}
+          </p>
         </footer>
       </article>
     </div>

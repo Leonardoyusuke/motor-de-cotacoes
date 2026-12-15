@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+// O dados.json é lido como veio, sem tipo: por isso os "any" deste arquivo.
 /**
  * Carrega o dados/dados.json no banco e cria os usuários de teste.
  *
@@ -30,7 +32,6 @@ const supabase = createClient(url, chaveDeServico, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const dados: any = JSON.parse(readFileSync(join(process.cwd(), "dados", "dados.json"), "utf8"));
 
 async function gravar(tabela: string, linhas: Record<string, unknown>[], conflito?: string) {
