@@ -4,6 +4,7 @@ Sistema de cotação de proteção veicular: o vendedor cadastra o cliente e o v
 
 Feito com **Next.js 16** (App Router), **TypeScript** e **Supabase** (Postgres, Auth e RLS).
 
+- **Sistema no ar:** https://baluarte-cotacoes.vercel.app
 - **Manual do vendedor, com telas:** [docs/manual.md](docs/manual.md)
 - **Decisões e o que ficou de fora:** [docs/decisoes.md](docs/decisoes.md)
 - **Regras do cálculo:** [dados/playbook.md](dados/playbook.md)
