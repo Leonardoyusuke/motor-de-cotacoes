@@ -93,4 +93,37 @@ h1, h2, h3 {
   body {
     background: #fff;
   }
+  @page {
+    margin: 12mm;
+  }
+  /* A proposta no papel (ou em "Salvar como PDF"): o cabeçalho e o rodapé
+     escuros saem com o fundo, os planos ficam um embaixo do outro com os
+     serviços em colunas, e nenhum cartão é cortado entre duas páginas. */
+  .proposta {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .proposta-planos {
+    grid-template-columns: 1fr !important;
+  }
+  .proposta-plano {
+    break-inside: avoid;
+  }
+  .proposta-titulo {
+    break-after: avoid;
+  }
+  .proposta-selo {
+    position: static !important;
+    align-self: flex-start;
+    margin-bottom: 0.5rem;
+  }
+  .proposta-servicos {
+    columns: 3;
+    column-gap: 1.5rem;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .proposta-servicos li {
+    break-inside: avoid;
+  }
 }

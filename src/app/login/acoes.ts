@@ -11,6 +11,12 @@ export async function entrar(_estado: EstadoDaAcao, dados: FormData): Promise<Es
 
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (error?.status === 429) {
+    return { erro: "Muitas tentativas de login. Aguarde alguns minutos e tente de novo." };
+  }
+  if (error && (!error.status || error.status >= 500)) {
+    return { erro: "Não deu pra falar com o servidor de login. Tente de novo em instantes." };
+  }
   if (error || !data.user) return { erro: "E-mail ou senha incorretos." };
 
   const { data: perfil } = await supabase

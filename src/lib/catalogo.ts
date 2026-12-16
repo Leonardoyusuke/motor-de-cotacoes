@@ -7,6 +7,17 @@ function falhar(onde: string, mensagem: string): never {
 }
 
 /**
+ * As marcas das listas de veículos, escritas como a FIPE escreve. O formulário
+ * usa pra sugerir a grafia quando o vendedor digita o veículo à mão: é pela
+ * marca e pelo modelo escritos assim que a R8 acha o plano.
+ */
+export async function marcasDasListas(supabase: SupabaseClient): Promise<string[]> {
+  const { data } = await supabase.from("veiculos_da_lista").select("marca");
+  const marcas = new Set((data ?? []).map((v) => String(v.marca)));
+  return [...marcas].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/**
  * Monta o catálogo do motor a partir do banco, no mesmo formato do dados.json.
  *
  * As listas de veículos são grandes (cerca de 16 mil modelos), então só vêm as

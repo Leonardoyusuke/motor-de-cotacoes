@@ -8,8 +8,7 @@ import {
   hojeEmBrasilia,
   numeroDaCotacao,
 } from "@/lib/formato";
-import type { Retrato } from "@/lib/negociacoes";
-import { resumoDaCotacao } from "@/lib/resumos";
+import { resumoCurto, type ResumoCurto } from "@/lib/resumos";
 
 export const metadata: Metadata = { title: "Histórico e propostas" };
 
@@ -22,7 +21,10 @@ interface Linha {
   valida_ate: string | null;
   motivo: string | null;
   negociacao_id: string;
-  retrato: Retrato;
+  cliente_nome: string;
+  veiculo_marca: string;
+  veiculo_modelo: string;
+  resumo: ResumoCurto | null;
 }
 
 const FILTROS = [
@@ -39,7 +41,11 @@ export default async function PaginaDeCotacoes({ searchParams }: PageProps<"/cot
 
   let consulta = supabase
     .from("cotacoes")
-    .select("id, numero, token, status, criado_em, valida_ate, motivo, negociacao_id, retrato")
+    // Do retrato vêm só o nome do cliente, o veículo e o resumo: a lista não
+    // precisa baixar o retrato inteiro de cada cotação.
+    .select(
+      "id, numero, token, status, criado_em, valida_ate, motivo, negociacao_id, cliente_nome:retrato->cliente->>nome, veiculo_marca:retrato->veiculo->>marca, veiculo_modelo:retrato->veiculo->>modelo, resumo",
+    )
     .order("criado_em", { ascending: false })
     .limit(200);
   if (status === "ok" || status === "fora_da_tabela") consulta = consulta.eq("status", status);
@@ -107,13 +113,13 @@ export default async function PaginaDeCotacoes({ searchParams }: PageProps<"/cot
                   <p className="num text-xs text-suave">{formatarDataHora(c.criado_em)}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold">{c.retrato.cliente.nome}</p>
+                  <p className="font-semibold">{c.cliente_nome}</p>
                   <p className="truncate text-sm text-suave">
-                    {c.retrato.veiculo.marca} {c.retrato.veiculo.modelo}
+                    {c.veiculo_marca} {c.veiculo_modelo}
                   </p>
                   <p className="num mt-0.5 text-sm font-semibold">
                     {c.status === "ok"
-                      ? resumoDaCotacao(c.retrato)
+                      ? resumoCurto(c.status, c.resumo)
                       : `Fora da tabela: ${MOTIVOS_FORA_DA_TABELA[c.motivo ?? ""] ?? c.motivo}`}
                   </p>
                 </div>

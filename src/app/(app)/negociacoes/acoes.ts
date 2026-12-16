@@ -1,10 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirUsuario, type EstadoDaAcao } from "@/lib/auth";
 import { carregarCatalogo } from "@/lib/catalogo";
 import {
+  diaEmBrasilia,
   formatarPlaca,
   formatarReais,
   hojeEmBrasilia,
@@ -17,6 +18,7 @@ import { cotar } from "@/lib/motor/cotar";
 import { dataValida } from "@/lib/motor/normalizar";
 import type { ResultadoCotacao } from "@/lib/motor/tipos";
 import {
+  impressaoDaCotacao,
   montarEntrada,
   type Ajustes,
   type Negociacao,
@@ -126,24 +128,37 @@ export async function salvarNegociacao(
     destino = data.id;
   }
 
-  revalidatePath("/", "layout");
+  refresh();
   redirect(`/negociacoes/${destino}/cotar`);
 }
 
 function dataDaCotacao(ajustes: Ajustes): { data: string } | { erro: string } {
   const hoje = hojeEmBrasilia();
   if (!ajustes.data) return { data: hoje };
+  // A data é uma entrada da cotação como qualquer outra (R4): pode ser um dia
+  // passado ou futuro, e vale a tabela vigente nesse dia.
   if (!dataValida(ajustes.data)) return { erro: "A data da cotação é inválida." };
-  if (ajustes.data > hoje) return { erro: "A data da cotação não pode ser no futuro." };
   return { data: ajustes.data };
 }
 
+/** Garante o formato do que veio do navegador; os valores quem confere é o motor. */
 function limparAjustes(ajustes: Ajustes): Ajustes {
+  const ehObjeto = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+
+  // Adicionais: por plano, uma lista de textos. Qualquer outra coisa é descartada.
+  const adicionais: Record<string, string[]> = {};
+  if (ehObjeto(ajustes?.adicionais)) {
+    for (const [plano, lista] of Object.entries(ajustes.adicionais)) {
+      if (Array.isArray(lista)) adicionais[plano] = lista.filter((a) => typeof a === "string");
+    }
+  }
+
   return {
-    data: ajustes?.data || null,
-    plano: ajustes?.plano || null,
-    adicionais: ajustes?.adicionais ?? {},
-    adesoes: ajustes?.adesoes ?? {},
+    data: typeof ajustes?.data === "string" && ajustes.data ? ajustes.data : null,
+    plano: typeof ajustes?.plano === "string" && ajustes.plano ? ajustes.plano : null,
+    adicionais,
+    adesoes: ehObjeto(ajustes?.adesoes) ? (ajustes.adesoes as Record<string, number>) : {},
     cupom_pct: ajustes?.cupom_pct ?? null,
   };
 }
@@ -186,7 +201,9 @@ export async function simularCotacao(
 export async function gerarCotacao(
   negociacaoId: string,
   ajustesBrutos: Ajustes,
-): Promise<{ erro: string }> {
+  /** O que a tela estava mostrando (impressaoDaCotacao). */
+  visto?: string,
+): Promise<{ erro: string; resultado?: ResultadoCotacao; data?: string }> {
   const { supabase, perfil } = await exigirUsuario();
   const ajustes = limparAjustes(ajustesBrutos);
   const dia = dataDaCotacao(ajustes);
@@ -203,12 +220,9 @@ export async function gerarCotacao(
     return { erro: "Essa negociação está fechada. Reabra a negociação pra cotar de novo." };
   }
 
-  const catalogo = await carregarCatalogo(supabase, negociacao.veiculo_marca);
-  const entrada = montarEntrada(negociacao, ajustes, dia.data);
-  const resultado = cotar(catalogo, entrada);
-  if (resultado.status === "erro") return { erro: resultado.mensagem };
-
-  const [{ data: vendedor }, { data: base }] = await Promise.all([
+  // O catálogo, o dono da negociação e a base não dependem um do outro: vão juntos.
+  const [catalogo, { data: vendedor }, { data: base }] = await Promise.all([
+    carregarCatalogo(supabase, negociacao.veiculo_marca),
     supabase
       .from("perfis")
       .select("id, nome, whatsapp, email")
@@ -216,6 +230,20 @@ export async function gerarCotacao(
       .maybeSingle(),
     supabase.from("bases").select("id, nome").eq("id", negociacao.base_id).maybeSingle(),
   ]);
+  const entrada = montarEntrada(negociacao, ajustes, dia.data);
+  const resultado = cotar(catalogo, entrada);
+  if (resultado.status === "erro") return { erro: resultado.mensagem, resultado, data: dia.data };
+
+  // A cotação gravada não muda mais, então ela só é gravada se for a que o
+  // vendedor estava vendo. Se os dados do veículo, a tabela de preços ou o dia
+  // mudaram depois que a tela abriu, a tela recebe os valores novos primeiro.
+  if (typeof visto === "string" && visto !== impressaoDaCotacao(resultado, dia.data)) {
+    return {
+      erro: "Os valores mudaram desde que esta tela foi aberta. Confira os valores novos e gere a cotação de novo.",
+      resultado,
+      data: dia.data,
+    };
+  }
 
   const retrato: Retrato = {
     versao: 1,
@@ -288,24 +316,27 @@ export async function gerarCotacao(
         : `Cotação nº ${numeroDaCotacao(cotacao.numero)}: ${resultado.planos.map((p) => p.nome).join(" e ")}, sem plano escolhido`
       : `Cotação nº ${numeroDaCotacao(cotacao.numero)} fora da tabela: ${MOTIVOS_FORA_DA_TABELA[resultado.motivo] ?? resultado.motivo}`;
 
-  await supabase.from("negociacao_eventos").insert({
-    negociacao_id: negociacao.id,
-    tipo: "cotacao_gerada",
-    descricao,
-    cotacao_id: cotacao.id,
-    criado_por: perfil.id,
-  });
-  if (negociacao.etapa === "novo_lead") {
-    await supabase.from("negociacoes").update({ etapa: "cotacao" }).eq("id", negociacao.id);
-  } else {
-    // Só pra subir no funil como a negociação mexida mais recentemente.
-    await supabase
+  // A cotação já está gravada; o registro no histórico e a subida no funil vão juntos.
+  await Promise.all([
+    supabase.from("negociacao_eventos").insert({
+      negociacao_id: negociacao.id,
+      tipo: "cotacao_gerada",
+      descricao,
+      cotacao_id: cotacao.id,
+      criado_por: perfil.id,
+    }),
+    supabase
       .from("negociacoes")
-      .update({ atualizado_em: new Date().toISOString() })
-      .eq("id", negociacao.id);
-  }
+      .update(
+        negociacao.etapa === "novo_lead"
+          ? { etapa: "cotacao" }
+          : // Só pra subir no funil como a negociação mexida mais recentemente.
+            { atualizado_em: new Date().toISOString() },
+      )
+      .eq("id", negociacao.id),
+  ]);
 
-  revalidatePath("/", "layout");
+  refresh();
   redirect(`/negociacoes/${negociacao.id}?cotacao=${cotacao.id}`);
 }
 
@@ -359,7 +390,7 @@ export async function moverEtapa(
     criado_por: perfil.id,
   });
 
-  revalidatePath("/", "layout");
+  refresh();
   return { ok: `Movida para ${nomeDaEtapa(etapa)}.` };
 }
 
@@ -369,39 +400,58 @@ export async function moverEtapa(
  */
 export async function registrarEnvio(cotacaoId: string): Promise<EstadoDaAcao> {
   const { supabase, perfil } = await exigirUsuario();
-  const { data: cotacao } = await supabase
-    .from("cotacoes")
-    .select("id, numero, negociacao_id")
-    .eq("id", cotacaoId)
-    .maybeSingle();
+  const [{ data: cotacao }, { data: envios }] = await Promise.all([
+    supabase
+      .from("cotacoes")
+      .select("id, numero, negociacao_id, negociacoes(etapa)")
+      .eq("id", cotacaoId)
+      .maybeSingle<{
+        id: string;
+        numero: number;
+        negociacao_id: string;
+        negociacoes: { etapa: string } | null;
+      }>(),
+    supabase
+      .from("negociacao_eventos")
+      .select("criado_em")
+      .eq("cotacao_id", cotacaoId)
+      .eq("tipo", "proposta_enviada")
+      .order("criado_em", { ascending: false })
+      .limit(1),
+  ]);
   if (!cotacao) return { erro: "Cotação não encontrada." };
 
-  await supabase.from("negociacao_eventos").insert({
-    negociacao_id: cotacao.negociacao_id,
-    tipo: "proposta_enviada",
-    descricao: `Proposta nº ${numeroDaCotacao(cotacao.numero)} enviada pelo WhatsApp`,
-    cotacao_id: cotacao.id,
-    criado_por: perfil.id,
-  });
+  // Reabrir o WhatsApp da mesma proposta no mesmo dia não é outro envio.
+  const hoje = hojeEmBrasilia();
+  const jaEnviadaHoje = (envios ?? []).some((e) => diaEmBrasilia(e.criado_em) === hoje);
+  const etapa = cotacao.negociacoes?.etapa;
+  const anda = etapa === "cotacao" || etapa === "novo_lead";
 
-  const { data: negociacao } = await supabase
-    .from("negociacoes")
-    .select("etapa")
-    .eq("id", cotacao.negociacao_id)
-    .maybeSingle();
-  if (negociacao && (negociacao.etapa === "cotacao" || negociacao.etapa === "novo_lead")) {
-    await supabase
-      .from("negociacoes")
-      .update({ etapa: "em_negociacao" })
-      .eq("id", cotacao.negociacao_id);
-    await supabase.from("negociacao_eventos").insert({
-      negociacao_id: cotacao.negociacao_id,
-      tipo: "etapa_alterada",
-      descricao: `De "${nomeDaEtapa(negociacao.etapa)}" para "Em negociação": proposta enviada`,
-      criado_por: perfil.id,
-    });
+  const gravacoes: PromiseLike<unknown>[] = [];
+  if (!jaEnviadaHoje) {
+    gravacoes.push(
+      supabase.from("negociacao_eventos").insert({
+        negociacao_id: cotacao.negociacao_id,
+        tipo: "proposta_enviada",
+        descricao: `Proposta nº ${numeroDaCotacao(cotacao.numero)} enviada pelo WhatsApp`,
+        cotacao_id: cotacao.id,
+        criado_por: perfil.id,
+      }),
+    );
   }
+  if (anda) {
+    gravacoes.push(
+      supabase.from("negociacoes").update({ etapa: "em_negociacao" }).eq("id", cotacao.negociacao_id),
+      supabase.from("negociacao_eventos").insert({
+        negociacao_id: cotacao.negociacao_id,
+        tipo: "etapa_alterada",
+        descricao: `De "${nomeDaEtapa(etapa)}" para "Em negociação": proposta enviada`,
+        criado_por: perfil.id,
+      }),
+    );
+  }
+  await Promise.all(gravacoes);
 
-  revalidatePath("/", "layout");
+  refresh();
   return { ok: "Envio registrado." };
 }

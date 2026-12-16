@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { moverEtapa } from "@/app/(app)/negociacoes/acoes";
 import { MOTIVOS_DE_PERDA } from "@/lib/negociacoes";
 import { ETAPAS } from "./ui";
@@ -50,12 +50,41 @@ function DialogoDePerda({
   const [detalhe, setDetalhe] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
+  // Ao abrir, o foco entra na janela; ao fechar, volta pra onde estava.
+  useEffect(() => {
+    const anterior = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    ref.current?.querySelector<HTMLElement>("input:checked")?.focus();
+    return () => anterior?.focus();
+  }, []);
+
+  function aoTeclar(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      aoCancelar();
+      return;
+    }
+    // O Tab dá a volta dentro da janela, sem escapar pra página de trás.
+    if (e.key !== "Tab" || !ref.current) return;
+    const focaveis = [...ref.current.querySelectorAll<HTMLElement>("input, button")].filter(
+      (el) => !(el instanceof HTMLInputElement && el.type === "radio" && !el.checked),
+    );
+    const primeiro = focaveis[0];
+    const ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && document.activeElement === primeiro) {
+      e.preventDefault();
+      ultimo?.focus();
+    } else if (!e.shiftKey && document.activeElement === ultimo) {
+      e.preventDefault();
+      primeiro?.focus();
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-tinta/50 p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) aoCancelar();
       }}
+      onKeyDown={aoTeclar}
     >
       <div
         ref={ref}

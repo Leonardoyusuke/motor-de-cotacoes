@@ -39,7 +39,11 @@ export async function GET(_pedido: Request, ctx: RouteContext<"/api/fipe/[...cam
         { status: 502 },
       );
     }
-    return NextResponse.json(await resposta.json());
+    // A tabela FIPE muda uma vez por mês: o navegador de quem está logado pode
+    // guardar a resposta e não pedir a mesma lista de marcas a cada veículo.
+    return NextResponse.json(await resposta.json(), {
+      headers: { "Cache-Control": "private, max-age=3600" },
+    });
   } catch {
     return NextResponse.json(
       { erro: "A FIPE não respondeu. Digite os dados à mão." },

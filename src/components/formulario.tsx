@@ -34,10 +34,13 @@ export function Formulario({
   return (
     <form
       ref={ref}
+      // O "action" só vale antes de o JavaScript carregar (ou sem ele): o form
+      // sai do servidor como POST, e a senha nunca vai parar na URL.
+      action={enviar}
       className={className}
-      // Envio pelo onSubmit, e não pelo "action" do form: com "action" o React
-      // limpa os campos quando a ação volta, mesmo que ela volte com erro, e o
-      // vendedor perderia o que digitou por causa de um celular incompleto.
+      // Com a página pronta, quem envia é o onSubmit: pelo "action" o React
+      // limparia os campos quando a ação volta, mesmo com erro, e o vendedor
+      // perderia o que digitou por causa de um celular incompleto.
       onSubmit={(evento) => {
         evento.preventDefault();
         const botao = (evento.nativeEvent as SubmitEvent).submitter;

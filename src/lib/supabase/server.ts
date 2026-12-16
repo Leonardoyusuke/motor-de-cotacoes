@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { supabaseChavePublica, supabaseUrl } from "./env";
+import { COOKIE_DA_SESSAO, supabaseChavePublica, supabaseUrl } from "./env";
 
 /**
  * Cliente do Supabase com a sessão de quem está logado (cookies).
@@ -9,6 +9,7 @@ import { supabaseChavePublica, supabaseUrl } from "./env";
 export async function criarClienteServidor() {
   const cookieStore = await cookies();
   return createServerClient(supabaseUrl(), supabaseChavePublica(), {
+    cookieOptions: COOKIE_DA_SESSAO,
     cookies: {
       getAll() {
         return cookieStore.getAll();

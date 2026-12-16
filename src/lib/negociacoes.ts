@@ -1,4 +1,4 @@
-import type { EntradaCotacao, ResultadoCotacao, TipoVeiculo } from "./motor/tipos";
+import type { CotacaoOk, EntradaCotacao, ResultadoCotacao, TipoVeiculo } from "./motor/tipos";
 
 export interface Negociacao {
   id: string;
@@ -57,6 +57,40 @@ export function montarEntrada(n: Negociacao, ajustes: Ajustes, data: string): En
     adesoes: ajustes.adesoes,
     cupom_pct: ajustes.cupom_pct,
   };
+}
+
+/**
+ * Resumo curto de uma cotação calculada: data, tabela e os valores de cada
+ * plano. A tela manda o do que estava mostrando e o servidor compara com o do
+ * que vai gravar; se a negociação, a tabela ou o dia mudaram no meio do
+ * caminho, a cotação não é gravada sem o vendedor ver os valores novos.
+ */
+export function impressaoDaCotacao(r: ResultadoCotacao, data: string): string {
+  if (r.status === "erro") return `erro|${r.codigo}`;
+  if (r.status === "fora_da_tabela") return ["fora", data, r.tabela, r.motivo].join("|");
+  return [
+    "ok",
+    data,
+    r.tabela,
+    r.valida_ate,
+    r.adesao_final_centavos,
+    r.participacao.valor_centavos,
+    ...r.planos.map((p) =>
+      [p.plano, p.selecionado ? 1 : 0, p.mensalidade_final_centavos, p.adesao_final_centavos].join(":"),
+    ),
+  ].join("|");
+}
+
+/**
+ * Sem plano escolhido, a adesão da cotação é a de tabela (R23), mas cada plano
+ * pode ter a sua adesão combinada. Nesse caso o resumo não mostra um valor
+ * único: a adesão que vale é a do cartão de cada plano.
+ */
+export function adesaoVariaPorPlano(r: CotacaoOk): boolean {
+  return (
+    !r.planos.some((p) => p.selecionado) &&
+    r.planos.some((p) => p.adesao_final_centavos !== r.adesao_final_centavos)
+  );
 }
 
 /** O retrato gravado na cotação (R26). Nunca muda depois de gravado. */

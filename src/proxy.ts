@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseChavePublica, supabaseUrl } from "@/lib/supabase/env";
+import { COOKIE_DA_SESSAO, supabaseChavePublica, supabaseUrl } from "@/lib/supabase/env";
 
 /** Rotas que abrem sem login: a entrada e a proposta pública do cliente. */
 function rotaPublica(caminho: string) {
@@ -8,7 +8,7 @@ function rotaPublica(caminho: string) {
 }
 
 /**
- * Renova a sessão a cada pedido e manda pro login quem não está logado.
+ * Renova a sessão quando vence e manda pro login quem não está logado.
  * É a primeira barreira; cada página e cada ação conferem de novo, e o banco
  * (RLS) é quem decide de verdade o que cada um vê.
  */
@@ -16,6 +16,7 @@ export async function proxy(request: NextRequest) {
   let resposta = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl(), supabaseChavePublica(), {
+    cookieOptions: COOKIE_DA_SESSAO,
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -28,9 +29,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims confere a assinatura do token sem ir ao servidor de login (e
+  // renova o token vencido). Quem confere com o servidor é cada página e cada
+  // ação, em obterSessao, antes de mostrar ou gravar qualquer coisa.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims ?? null;
 
   const caminho = request.nextUrl.pathname;
   if (!user && !rotaPublica(caminho)) {

@@ -1,31 +1,60 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Funil, type CartaoDoFunil } from "@/components/funil";
-import { Cabecalho, Vazio } from "@/components/ui";
+import { Cabecalho, ETAPAS, Vazio } from "@/components/ui";
 import { exigirUsuario } from "@/lib/auth";
-import { rotuloDoAno, type Negociacao, type Retrato } from "@/lib/negociacoes";
-import { resumoDaCotacao } from "@/lib/resumos";
+import { rotuloDoAno, type Negociacao } from "@/lib/negociacoes";
+import { resumoCurto, type ResumoCurto } from "@/lib/resumos";
 
 export const metadata: Metadata = { title: "Funil" };
 
-type Linha = Negociacao & {
+type Linha = Pick<
+  Negociacao,
+  | "id"
+  | "numero"
+  | "etapa"
+  | "cliente_nome"
+  | "veiculo_marca"
+  | "veiculo_modelo"
+  | "veiculo_ano"
+  | "veiculo_valor_fipe_centavos"
+  | "atualizado_em"
+> & {
   perfis: { nome: string } | null;
-  cotacoes: { criado_em: string; retrato: Retrato }[];
+  cotacoes: { criado_em: string; status: string; resumo: ResumoCurto | null }[];
 };
+
+const CAMPOS =
+  "id, numero, etapa, cliente_nome, veiculo_marca, veiculo_modelo, veiculo_ano, veiculo_valor_fipe_centavos, atualizado_em, perfis(nome), cotacoes(criado_em, status, resumo)";
+
+const FECHADAS = ["venda", "perdida"];
+const ABERTAS = ETAPAS.map((e) => e.id).filter((id) => !FECHADAS.includes(id));
+/** Venda e Perdida só crescem: o funil mostra as mexidas mais recentemente. */
+const LIMITE_DAS_FECHADAS = 200;
 
 export default async function PaginaDoFunil() {
   const { supabase, perfil } = await exigirUsuario();
-  const { data } = await supabase
-    .from("negociacoes")
-    .select("*, perfis(nome), cotacoes(criado_em, retrato)")
-    .order("atualizado_em", { ascending: false })
-    .limit(300)
-    .returns<Linha[]>();
 
-  const cartoes: CartaoDoFunil[] = (data ?? []).map((n) => {
-    const ultima = [...(n.cotacoes ?? [])].sort((a, b) =>
-      b.criado_em.localeCompare(a.criado_em),
-    )[0];
+  // Só o que o cartão mostra, e de cada negociação só a última cotação, já
+  // resumida pelo banco. As abertas vêm todas; as fechadas, as mais recentes.
+  const buscar = (etapas: string[], limite: number) =>
+    supabase
+      .from("negociacoes")
+      .select(CAMPOS)
+      .in("etapa", etapas)
+      .order("atualizado_em", { ascending: false })
+      .order("criado_em", { referencedTable: "cotacoes", ascending: false })
+      .limit(1, { referencedTable: "cotacoes" })
+      .limit(limite)
+      .returns<Linha[]>();
+  const [{ data: abertas }, { data: fechadas }] = await Promise.all([
+    buscar(ABERTAS, 1000),
+    buscar(FECHADAS, LIMITE_DAS_FECHADAS),
+  ]);
+  const fechadasCortadas = (fechadas ?? []).length >= LIMITE_DAS_FECHADAS;
+
+  const cartoes: CartaoDoFunil[] = [...(abertas ?? []), ...(fechadas ?? [])].map((n) => {
+    const ultima = n.cotacoes?.[0];
     return {
       id: n.id,
       numero: n.numero,
@@ -34,7 +63,7 @@ export default async function PaginaDoFunil() {
       veiculo: `${n.veiculo_marca} ${n.veiculo_modelo} · ${rotuloDoAno(n.veiculo_ano)}`,
       valorFipe: Number(n.veiculo_valor_fipe_centavos),
       vendedor: n.perfis?.nome ?? null,
-      cotacao: resumoDaCotacao(ultima?.retrato),
+      cotacao: ultima ? resumoCurto(ultima.status, ultima.resumo) : null,
       atualizado: n.atualizado_em,
     };
   });
@@ -62,7 +91,15 @@ export default async function PaginaDoFunil() {
           </Link>
         </Vazio>
       ) : (
-        <Funil cartoes={cartoes} mostrarVendedor={perfil.perfil === "admin"} />
+        <>
+          <Funil cartoes={cartoes} mostrarVendedor={perfil.perfil === "admin"} />
+          {fechadasCortadas && (
+            <p className="mt-3 text-sm text-suave">
+              Venda e Perdida mostram as {LIMITE_DAS_FECHADAS} negociações mexidas mais recentemente.
+              As anteriores estão no histórico de cotações.
+            </p>
+          )}
+        </>
       )}
     </>
   );

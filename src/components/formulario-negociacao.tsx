@@ -46,6 +46,7 @@ export function FormularioNegociacao({
   cancelar,
   bases,
   basePadrao,
+  marcasDasListas = [],
 }: {
   acao: (estado: EstadoDaAcao, dados: FormData) => Promise<EstadoDaAcao>;
   inicial?: Negociacao;
@@ -53,8 +54,12 @@ export function FormularioNegociacao({
   /** Só vem pro administrador: ele pode cotar por qualquer base. */
   bases?: { id: string; nome: string }[];
   basePadrao?: string | null;
+  /** Marcas das listas de veículos, pra sugerir a grafia no modo "digitar à mão". */
+  marcasDasListas?: string[];
 }) {
   const editando = Boolean(inicial);
+  // De preferência uma marca que a FIPE escreve diferente do dia a dia.
+  const exemploDeMarca = marcasDasListas.find((m) => m.includes(" - ")) ?? marcasDasListas[0];
 
   const [celular, setCelular] = useState(formatarCelular(inicial?.cliente_celular));
   const [placa, setPlaca] = useState(inicial?.veiculo_placa ?? "");
@@ -303,7 +308,10 @@ export function FormularioNegociacao({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-suave">É o estado que define a regional e a tabela.</p>
+            <p className="mt-1 text-xs text-suave">
+              É o estado que define a regional e a tabela. Sem ele, só dá pra cotar se a base
+              atende uma regional só.
+            </p>
           </div>
           {bases && (
             <div>
@@ -460,11 +468,21 @@ export function FormularioNegociacao({
                 name="veiculo_marca"
                 required
                 autoComplete="off"
+                list="marcas-das-listas"
                 value={marca}
                 onChange={(e) => setMarca(e.target.value)}
                 className="campo"
-                placeholder="Ex.: Hyundai"
+                placeholder={exemploDeMarca ? `Ex.: ${exemploDeMarca}` : undefined}
               />
+              <datalist id="marcas-das-listas">
+                {marcasDasListas.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+              <p className="mt-1 text-xs text-suave">
+                Como a FIPE escreve{exemploDeMarca ? ` (${exemploDeMarca})` : ""}. Comece a digitar e
+                escolha na lista.
+              </p>
             </div>
             <div>
               <label htmlFor="veiculo_modelo" className="rotulo">

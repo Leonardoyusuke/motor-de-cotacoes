@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "./logo";
@@ -47,6 +47,18 @@ function grupos(admin: boolean): Grupo[] {
   return lista;
 }
 
+/** Mostra na hora que o toque no link pegou, enquanto a página nova não chega. */
+function Carregando() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      aria-hidden="true"
+      className="ml-2 inline-block size-3 animate-spin rounded-full border-2 border-white/30 border-t-white align-[-1px]"
+    />
+  );
+}
+
 function Links({ admin, aoNavegar }: { admin: boolean; aoNavegar?: () => void }) {
   const caminho = usePathname();
   return (
@@ -67,7 +79,11 @@ function Links({ admin, aoNavegar }: { admin: boolean; aoNavegar?: () => void })
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    onClick={aoNavegar}
+                    // O menu do celular fecha sozinho quando a página troca; aqui só
+                    // fecha se o link é o da página em que a pessoa já está.
+                    onClick={() => {
+                      if (caminho === item.href) aoNavegar?.();
+                    }}
                     aria-current={ativo ? "page" : undefined}
                     className={`block rounded-lg px-3 py-2 text-[15px] font-medium transition-colors ${
                       ativo
@@ -76,6 +92,7 @@ function Links({ admin, aoNavegar }: { admin: boolean; aoNavegar?: () => void })
                     }`}
                   >
                     {item.rotulo}
+                    <Carregando />
                   </Link>
                 </li>
               );

@@ -142,7 +142,7 @@ export function EditorDeTabela({
         adesao_centavos: null,
         participacao_tipo: ultima?.participacao_tipo ?? "fixa",
         participacao_centavos: ultima?.participacao_centavos ?? 0,
-        participacao_bps: ultima?.participacao_bps ?? 700,
+        participacao_bps: ultima?.participacao_bps ?? null,
         cobra_rastreador: ultima?.cobra_rastreador ?? false,
         mensalidades: {},
       },
@@ -289,7 +289,7 @@ export function EditorDeTabela({
                   FIPE até (R$)
                   <Dinheiro rotulo={`Faixa ${i + 1}: FIPE até`} valor={f.fipe_ate_centavos} aoMudar={(c) => mudar(f.chave, { fipe_ate_centavos: c ?? 0 })} />
                 </label>
-                <div className="text-xs font-semibold text-suave">
+                <div className="col-span-2 text-xs font-semibold text-suave md:col-span-1">
                   <label htmlFor={`tipo-${f.chave}`}>Participação</label>
                   <div className="grid grid-cols-[6rem_minmax(5.5rem,1fr)] gap-1">
                     <select
@@ -300,7 +300,7 @@ export function EditorDeTabela({
                         mudar(f.chave, {
                           participacao_tipo: e.target.value as "fixa" | "percentual",
                           participacao_centavos: f.participacao_centavos ?? 0,
-                          participacao_bps: f.participacao_bps ?? 700,
+                          participacao_bps: f.participacao_bps ?? null,
                         })
                       }
                     >

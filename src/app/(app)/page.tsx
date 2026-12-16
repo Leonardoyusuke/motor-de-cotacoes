@@ -1,20 +1,44 @@
 import Link from "next/link";
-import { Cabecalho, EtiquetaDeEtapa } from "@/components/ui";
+import { Cabecalho, EtiquetaDeEtapa, ETAPAS } from "@/components/ui";
 import { exigirUsuario } from "@/lib/auth";
 import { diaEmBrasilia, formatarData, hojeEmBrasilia, numeroDaCotacao } from "@/lib/formato";
 import { somarDias } from "@/lib/motor/normalizar";
-import { rotuloDoAno, type Negociacao, type Retrato } from "@/lib/negociacoes";
-import { resumoDaCotacao } from "@/lib/resumos";
+import { rotuloDoAno, type Negociacao } from "@/lib/negociacoes";
+import { resumoCurto, type ResumoCurto } from "@/lib/resumos";
 
-interface CotacaoResumida {
+type EtapaAtual = { etapa: string } | null;
+
+/** Cotação dos últimos dias, com o que os indicadores e a lista "vencendo" usam. */
+interface CotacaoRecente {
   id: string;
   numero: number;
   status: string;
   criado_em: string;
   valida_ate: string | null;
   negociacao_id: string;
-  retrato: Retrato;
+  cliente_nome: string;
+  negociacoes: EtapaAtual;
 }
+
+interface Evento {
+  tipo: string;
+  descricao: string;
+  criado_em: string;
+  negociacao_id: string;
+  cotacao_id: string | null;
+  negociacoes: EtapaAtual;
+}
+
+type EmDestaque = Pick<
+  Negociacao,
+  "id" | "etapa" | "cliente_nome" | "veiculo_marca" | "veiculo_modelo" | "veiculo_ano"
+> & {
+  cotacoes: { criado_em: string; status: string; resumo: ResumoCurto | null }[];
+};
+
+const FECHADAS = ["venda", "perdida"];
+const ABERTAS = ETAPAS.map((e) => e.id).filter((id) => !FECHADAS.includes(id));
+const aberta = (etapa: string | undefined) => etapa != null && !FECHADAS.includes(etapa);
 
 function Indicador({ rotulo, valor, detalhe }: { rotulo: string; valor: number; detalhe: string }) {
   return (
@@ -37,39 +61,53 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
   // Cotações dos últimos 8 dias: cobre as de hoje e qualquer proposta que ainda
   // não venceu (a validade é de 7 dias), mesmo na virada do mês.
   const cotacoesDesde = `${somarDias(hoje, -8)}T00:00:00Z`;
-  const CAMPOS_DA_COTACAO = "id, numero, status, criado_em, valida_ate, negociacao_id, retrato";
 
-  const [{ data: negociacoes }, { data: cotacoes }, { data: eventos }] = await Promise.all([
-    supabase
-      .from("negociacoes")
-      .select("*")
-      .order("atualizado_em", { ascending: false })
-      .limit(500)
-      .returns<Negociacao[]>(),
-    supabase
-      .from("cotacoes")
-      .select(CAMPOS_DA_COTACAO)
-      .gte("criado_em", cotacoesDesde)
-      .order("criado_em", { ascending: false })
-      .limit(1000)
-      .returns<CotacaoResumida[]>(),
-    supabase
-      .from("negociacao_eventos")
-      .select("tipo, descricao, criado_em, negociacao_id")
-      .gte("criado_em", desde)
-      .in("tipo", ["proposta_enviada", "etapa_alterada"])
-      .limit(1000),
-  ]);
+  // As quatro consultas vão juntas. Nenhuma baixa o retrato inteiro: do retrato
+  // vêm só o nome do cliente e o resumo que o banco calcula. A etapa atual de
+  // cada negociação vem junto com a cotação e com o evento, então os números
+  // não dependem de um corte na lista de negociações.
+  const [{ count: qtdAbertas }, { data: destaque }, { data: cotacoes }, { data: eventos }] =
+    await Promise.all([
+      supabase.from("negociacoes").select("id", { count: "exact", head: true }).in("etapa", ABERTAS),
+      supabase
+        .from("negociacoes")
+        .select(
+          "id, etapa, cliente_nome, veiculo_marca, veiculo_modelo, veiculo_ano, cotacoes(criado_em, status, resumo)",
+        )
+        .in("etapa", ABERTAS)
+        .order("atualizado_em", { ascending: false })
+        .order("criado_em", { referencedTable: "cotacoes", ascending: false })
+        .limit(1, { referencedTable: "cotacoes" })
+        .limit(8)
+        .returns<EmDestaque[]>(),
+      supabase
+        .from("cotacoes")
+        .select(
+          "id, numero, status, criado_em, valida_ate, negociacao_id, cliente_nome:retrato->cliente->>nome, negociacoes(etapa)",
+        )
+        .gte("criado_em", cotacoesDesde)
+        .order("criado_em", { ascending: false })
+        .limit(1000)
+        .returns<CotacaoRecente[]>(),
+      supabase
+        .from("negociacao_eventos")
+        .select("tipo, descricao, criado_em, negociacao_id, cotacao_id, negociacoes(etapa)")
+        .gte("criado_em", desde)
+        .in("tipo", ["proposta_enviada", "etapa_alterada"])
+        .limit(1000)
+        .returns<Evento[]>(),
+    ]);
 
-  const lista = negociacoes ?? [];
-  const abertas = lista.filter((n) => n.etapa !== "venda" && n.etapa !== "perdida");
+  const emDestaque = destaque ?? [];
   const cotacoesHoje = (cotacoes ?? []).filter((c) => diaEmBrasilia(c.criado_em) === hoje);
-  const enviadasHoje = (eventos ?? []).filter(
-    (e) => e.tipo === "proposta_enviada" && diaEmBrasilia(e.criado_em) === hoje,
+  // Propostas diferentes enviadas hoje: reabrir o WhatsApp da mesma não soma.
+  const enviadasHoje = new Set(
+    (eventos ?? [])
+      .filter((e) => e.tipo === "proposta_enviada" && diaEmBrasilia(e.criado_em) === hoje)
+      .map((e) => e.cotacao_id ?? e.negociacao_id),
   );
   // Venda do mês: foi pra "Venda" neste mês e continua lá. Uma negociação conta
   // uma vez só, mesmo que tenha ido e voltado.
-  const etapaAtual = new Map(lista.map((n) => [n.id, n.etapa]));
   const vendasNoMes = new Set(
     (eventos ?? [])
       .filter(
@@ -77,13 +115,12 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
           e.tipo === "etapa_alterada" &&
           e.descricao.includes('para "Venda"') &&
           diaEmBrasilia(e.criado_em) >= inicioDoMes &&
-          etapaAtual.get(e.negociacao_id) === "venda",
+          e.negociacoes?.etapa === "venda",
       )
       .map((e) => e.negociacao_id),
   );
 
   // Propostas que vencem em até 2 dias, de negociações ainda abertas.
-  const idsAbertas = new Set(abertas.map((n) => n.id));
   const vistos = new Set<string>();
   const vencendo = (cotacoes ?? []).filter((c) => {
     if (vistos.has(c.negociacao_id)) return false; // só a mais recente de cada negociação
@@ -91,30 +128,11 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
     return (
       c.status === "ok" &&
       c.valida_ate != null &&
-      idsAbertas.has(c.negociacao_id) &&
+      aberta(c.negociacoes?.etapa) &&
       c.valida_ate >= hoje &&
       c.valida_ate <= somarDias(hoje, 2)
     );
   });
-
-  // Última cotação das negociações em destaque, de qualquer data.
-  const emDestaque = abertas.slice(0, 8);
-  const { data: cotacoesEmDestaque } = emDestaque.length
-    ? await supabase
-        .from("cotacoes")
-        .select(CAMPOS_DA_COTACAO)
-        .in(
-          "negociacao_id",
-          emDestaque.map((n) => n.id),
-        )
-        .order("criado_em", { ascending: false })
-        .limit(200)
-        .returns<CotacaoResumida[]>()
-    : { data: [] as CotacaoResumida[] };
-  const ultimaCotacao = new Map<string, CotacaoResumida>();
-  for (const c of cotacoesEmDestaque ?? []) {
-    if (!ultimaCotacao.has(c.negociacao_id)) ultimaCotacao.set(c.negociacao_id, c);
-  }
 
   const primeiroNome = perfil.nome.trim().split(/\s+/)[0] || "olá";
 
@@ -136,9 +154,9 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador rotulo="Negociações abertas" valor={abertas.length} detalhe="ainda no funil" />
+        <Indicador rotulo="Negociações abertas" valor={qtdAbertas ?? 0} detalhe="ainda no funil" />
         <Indicador rotulo="Cotações hoje" valor={cotacoesHoje.length} detalhe="geradas no dia" />
-        <Indicador rotulo="Propostas enviadas" valor={enviadasHoje.length} detalhe="pelo WhatsApp, hoje" />
+        <Indicador rotulo="Propostas enviadas" valor={enviadasHoje.size} detalhe="pelo WhatsApp, hoje" />
         <Indicador rotulo="Vendas no mês" valor={vendasNoMes.size} detalhe="fechadas desde o dia 1º" />
       </div>
 
@@ -153,7 +171,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
                   className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-papel"
                 >
                   <span>
-                    <span className="font-semibold">{c.retrato.cliente.nome}</span>
+                    <span className="font-semibold">{c.cliente_nome}</span>
                     <span className="text-suave"> · proposta nº {numeroDaCotacao(c.numero)}</span>
                   </span>
                   <span className="etiqueta bg-ambar-claro text-amber-900">
@@ -173,7 +191,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
             Ver o funil
           </Link>
         </div>
-        {abertas.length === 0 ? (
+        {emDestaque.length === 0 ? (
           <div className="cartao border-dashed p-8 text-center shadow-none">
             <p className="font-display text-lg font-semibold">Nenhuma negociação aberta.</p>
             <p className="mt-1 text-sm text-suave">Cadastre um cliente e gere a primeira proposta.</p>
@@ -184,7 +202,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
         ) : (
           <ul className="cartao divide-y divide-linha">
             {emDestaque.map((n) => {
-              const ultima = ultimaCotacao.get(n.id);
+              const ultima = n.cotacoes?.[0];
               return (
                 <li key={n.id}>
                   <Link
@@ -200,7 +218,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
                     <span className="flex items-center gap-3">
                       {ultima && (
                         <span className="num text-sm font-semibold">
-                          {resumoDaCotacao(ultima.retrato)}
+                          {resumoCurto(ultima.status, ultima.resumo)}
                         </span>
                       )}
                       <EtiquetaDeEtapa etapa={n.etapa} />

@@ -9,7 +9,7 @@ import {
 } from "@/lib/formato";
 import { MARCA } from "@/lib/marca";
 import type { PlanoCotado } from "@/lib/motor/tipos";
-import { rotuloDoAno, type Retrato } from "@/lib/negociacoes";
+import { adesaoVariaPorPlano, rotuloDoAno, type Retrato } from "@/lib/negociacoes";
 
 const SERVICOS_A_MOSTRAR = 6;
 
@@ -20,14 +20,14 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
 
   return (
     <article
-      className={`relative flex flex-col rounded-2xl border bg-white p-5 sm:p-6 print:break-inside-avoid ${
+      className={`proposta-plano relative flex flex-col rounded-2xl border bg-white p-5 sm:p-6 ${
         destaque
           ? "border-tinta shadow-cartao ring-2 ring-tinta"
           : "border-linha"
       }`}
     >
       {destaque && (
-        <span className="etiqueta absolute -top-3 left-5 bg-ambar px-3 py-1 text-tinta">
+        <span className="proposta-selo etiqueta absolute -top-3 left-5 bg-ambar px-3 py-1 text-tinta">
           Plano escolhido
         </span>
       )}
@@ -71,7 +71,7 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
         </div>
       )}
 
-      <ul className="mt-4 space-y-2 text-[15px]">
+      <ul className="mt-4 space-y-2 text-[15px] print:hidden">
         {plano.servicos.slice(0, SERVICOS_A_MOSTRAR).map((s) => (
           <li key={s} className="flex gap-2.5">
             <span aria-hidden="true" className="font-bold text-verde">
@@ -98,19 +98,17 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
           </ul>
         </details>
       )}
-      {/* No papel não tem "abrir": imprime a lista inteira. */}
-      {plano.servicos.length > SERVICOS_A_MOSTRAR && (
-        <ul className="mt-2 hidden space-y-2 text-[15px] print:block">
-          {plano.servicos.slice(SERVICOS_A_MOSTRAR).map((s) => (
-            <li key={s} className="flex gap-2.5">
-              <span aria-hidden="true" className="font-bold text-verde">
-                ✓
-              </span>
-              <span>{s}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* No papel não tem "abrir": imprime a lista inteira, em colunas. */}
+      <ul className="proposta-servicos mt-4 hidden print:block">
+        {plano.servicos.map((s) => (
+          <li key={s} className="flex gap-2 pb-1">
+            <span aria-hidden="true" className="font-bold text-verde">
+              ✓
+            </span>
+            <span>{s}</span>
+          </li>
+        ))}
+      </ul>
 
       <p className="mt-auto pt-4 text-sm text-suave">
         Adesão:{" "}
@@ -162,6 +160,7 @@ export function Proposta({
 
   const vencida = hoje > validaAte;
   const escolhido = r.planos.find((p) => p.selecionado);
+  const adesaoPorPlano = adesaoVariaPorPlano(r);
   const primeiroNome = retrato.cliente.nome.trim().split(/\s+/)[0];
   const vendedorPrimeiroNome =
     retrato.vendedor.nome.trim().split(/\s+/)[0] || "o vendedor";
@@ -175,7 +174,7 @@ export function Proposta({
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl sm:py-8 print:max-w-none print:py-0">
+    <div className="proposta mx-auto w-full max-w-3xl sm:py-8 print:max-w-none print:py-0">
       <article className="overflow-hidden bg-white sm:rounded-3xl sm:border sm:border-linha sm:shadow-cartao print:rounded-none print:border-0 print:shadow-none">
         <header className="bg-tinta px-5 py-6 text-white sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -228,7 +227,7 @@ export function Proposta({
         </dl>
 
         <section className="bg-papel px-5 py-7 sm:px-8">
-          <h2 className="text-lg font-bold">
+          <h2 className="proposta-titulo text-lg font-bold">
             {escolhido
               ? r.planos.length > 1
                 ? "O plano que você escolheu, e a outra opção"
@@ -238,7 +237,7 @@ export function Proposta({
                 : "O plano para o seu veículo"}
           </h2>
           <div
-            className={`mt-5 grid gap-5 ${r.planos.length > 1 ? "md:grid-cols-2" : ""}`}
+            className={`proposta-planos mt-5 grid gap-5 ${r.planos.length > 1 ? "md:grid-cols-2" : ""}`}
           >
             {[...r.planos]
               .sort((a, b) => Number(b.selecionado) - Number(a.selecionado))
@@ -252,10 +251,12 @@ export function Proposta({
           <div>
             <p className="sobrelinha">Adesão (uma vez)</p>
             <p className="num mt-1 text-xl font-bold">
-              {formatarReais(r.adesao_final_centavos)}
+              {adesaoPorPlano ? "Conforme o plano" : formatarReais(r.adesao_final_centavos)}
             </p>
             <p className="text-sm text-suave">
-              {r.adesao_final_centavos !== r.adesao_original_centavos ? (
+              {adesaoPorPlano ? (
+                "O valor está no cartão de cada plano. Paga só na entrada."
+              ) : r.adesao_final_centavos !== r.adesao_original_centavos ? (
                 <>
                   Condição combinada. De tabela:{" "}
                   <span className="num line-through">

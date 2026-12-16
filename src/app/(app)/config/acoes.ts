@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdmin, type EstadoDaAcao } from "@/lib/auth";
 import { reaisParaCentavos, slug, soDigitos, UFS } from "@/lib/formato";
@@ -11,7 +11,7 @@ const texto = (dados: FormData, campo: string) => String(dados.get(campo) ?? "")
 const lista = (dados: FormData, campo: string) => dados.getAll(campo).map(String).filter(Boolean);
 
 function atualizar() {
-  revalidatePath("/", "layout");
+  refresh();
 }
 
 /** Traduz os erros mais comuns do banco pra quem está na tela. */
@@ -447,7 +447,13 @@ export async function salvarTabela(tabela: TabelaParaSalvar): Promise<EstadoDaAc
       lista_de_veiculos: tabela.lista_de_veiculos,
     })
     .eq("id", tabela.id);
-  if (erroTabela) return { erro: traduzir(erroTabela.message, "Não deu pra salvar a tabela.") };
+  if (erroTabela) {
+    return {
+      erro: /duplicate key/i.test(erroTabela.message)
+        ? "Já existe uma tabela dessa regional começando nesse dia."
+        : traduzir(erroTabela.message, "Não deu pra salvar a tabela."),
+    };
+  }
 
   const { error } = await supabase.rpc("salvar_faixas", {
     p_tabela: tabela.id,

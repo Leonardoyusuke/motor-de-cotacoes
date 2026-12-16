@@ -150,7 +150,7 @@ export default async function PaginaDeTabelas() {
                 <label htmlFor="nova-adesao" className="rotulo">
                   Adesão padrão (R$)
                 </label>
-                <input id="nova-adesao" name="adesao_padrao" inputMode="decimal" className="campo num" defaultValue="249,99" />
+                <input id="nova-adesao" name="adesao_padrao" inputMode="decimal" required className="campo num" placeholder="0,00" />
               </div>
               <div>
                 <label htmlFor="nova-lista" className="rotulo">

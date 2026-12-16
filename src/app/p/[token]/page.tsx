@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Proposta } from "@/components/proposta";
 import { Simbolo } from "@/components/logo";
 import { hojeEmBrasilia } from "@/lib/formato";
@@ -7,7 +8,7 @@ import type { Retrato } from "@/lib/negociacoes";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: `Sua proposta · ${MARCA.nomeCompleto}`,
+  title: { absolute: `Sua proposta · ${MARCA.nomeCompleto}` },
   description: `Proposta de proteção veicular da ${MARCA.nome}.`,
   robots: { index: false, follow: false },
 };
@@ -20,11 +21,27 @@ interface PropostaPublica {
 }
 
 /**
+ * Aplicativos de conversa buscam o link sozinhos pra montar a prévia da
+ * mensagem. Lista fechada de propósito: um padrão genérico como "bot" pegaria
+ * navegador de gente de verdade.
+ */
+const ROBO_DE_PREVIA =
+  /^WhatsApp\/|facebookexternalhit|Facebot|TelegramBot|Slackbot|Twitterbot|LinkedInBot|Discordbot|SkypeUriPreview/i;
+
+/**
  * A proposta que o cliente abre pelo link, sem login.
  * O banco só devolve o retrato da cotação daquele token (função proposta_publica).
  */
 export default async function PaginaDaProposta({ params }: PageProps<"/p/[token]">) {
   const { token } = await params;
+
+  // A prévia da mensagem não conta como "o cliente abriu a proposta": o robô
+  // recebe só o título (que vem do metadata) e o banco nem é consultado.
+  const agente = (await headers()).get("user-agent") ?? "";
+  if (ROBO_DE_PREVIA.test(agente)) {
+    return <main className="p-6">{metadata.description}</main>;
+  }
+
   const supabase = await criarClienteServidor();
   const { data } = await supabase.rpc("proposta_publica", { p_token: token });
   const proposta = data as PropostaPublica | null;

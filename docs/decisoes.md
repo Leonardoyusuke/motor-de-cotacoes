@@ -8,17 +8,19 @@
 
 **Nada de preço no código.** Regionais, bases, planos, composição, adicionais, tabelas e faixas vêm do banco. O `dados.json` é só a carga inicial. A tela de Conferência existe para provar isso: ela recalcula os casos de referência com o que está no banco naquele momento.
 
-**A cotação gerada é um retrato.** Ao gerar, o sistema grava tudo o que foi calculado (planos, serviços, adicionais, valores, tabela usada, vendedor) num registro que não muda. Mudar a tabela depois não altera cotações antigas. Uma trava no banco impede alterar ou apagar cotação, inclusive para o administrador.
+**A cotação gerada é um retrato.** Ao gerar, o sistema grava tudo o que foi calculado (planos, serviços, adicionais, valores, tabela usada, vendedor) num registro que não muda. Mudar a tabela depois não altera cotações antigas. Travas no banco impedem alterar, apagar ou esvaziar cotações, inclusive para o administrador.
 
 **Quem calcula e grava é o servidor.** A tela envia só as escolhas (plano, adicionais, cupom, adesão, data). O servidor recalcula tudo e grava. Não há como gravar uma cotação com preço inventado.
 
+**Só se grava o que o vendedor viu.** Ao gerar, a tela manda junto um resumo dos valores que estava mostrando. Se o recálculo do servidor der outro resultado (o administrador mudou a tabela nesse meio-tempo, ou o veículo foi editado em outra aba), a cotação não é gravada: a tela mostra os valores novos e pede para gerar de novo.
+
 **Veículo fora da tabela também vira cotação.** Fica registrada com o motivo (modelo fora da lista, ano não coberto, acima do teto, sem faixa), sem proposta. O vendedor e o administrador veem que aquele veículo já foi consultado.
 
-**Data da cotação pode ser passada, não futura.** O padrão é hoje. Permitir uma data anterior foi necessário para reproduzir o caso de conferência que usa a tabela antiga do Sudeste, e é útil para refazer uma cotação com a tabela do dia em que foi prometida.
+**A data da cotação pode ser outra que não hoje.** O padrão é hoje. Uma data anterior foi necessária para reproduzir o caso de conferência que usa a tabela antiga do Sudeste, e serve para refazer uma cotação com a tabela do dia em que foi prometida. Uma data futura usa a tabela que vai estar vigente naquele dia, como o playbook define, e a tela avisa quando a data escolhida está no futuro. Na primeira versão a data futura era recusada; a revisão mostrou que isso contrariava a regra de vigência.
 
 **A mensalidade não é editável.** Só muda por adicional e cupom. A adesão pode ser combinada por plano, e nunca fica negativa.
 
-**Proposta pública por link com código aleatório.** O link tem um código de 32 caracteres sorteado pelo banco. A página lê a cotação por uma função que só devolve o retrato daquele código e registra cada abertura, para o vendedor saber que o cliente viu.
+**Proposta pública por link com código aleatório.** O link tem um código de 32 caracteres sorteado pelo banco. A página lê a cotação por uma função que só devolve o retrato daquele código, sem celular, e-mail nem identificadores internos, e registra cada abertura, para o vendedor saber que o cliente viu. A prévia que o WhatsApp e outros aplicativos montam ao receber o link não conta como abertura.
 
 **Regras do funil.** Gerar a cotação leva a negociação para "Cotação"; enviar a proposta leva para "Em negociação". "Venda" exige cotação com plano escolhido. "Perdida" exige motivo.
 
@@ -26,7 +28,7 @@
 
 **Consulta FIPE.** A busca de marca, modelo, ano e valor usa uma API pública da tabela FIPE, chamada pelo servidor e guardada em cache por 24 horas. Se ela falhar, o vendedor digita os dados à mão, e o valor sempre pode ser corrigido.
 
-**Sem cadastro aberto.** Todo usuário nasce desativado; só o administrador cria e ativa. Um cadastro feito direto na API do Supabase não enxerga nada.
+**Sem cadastro aberto.** O cadastro fica desligado no Supabase. Como segunda barreira, todo usuário nasce desativado e só o administrador ativa: um cadastro feito direto na API do Supabase não enxergaria nada.
 
 **Marca.** Criei a marca "Baluarte Proteção Veicular" (nome, símbolo, cores e tipografia) e apliquei no sistema e na proposta.
 
@@ -38,4 +40,12 @@
 - **Envio automático de mensagem.** O botão abre o WhatsApp com a mensagem e o link prontos; quem envia é o vendedor.
 - **Histórico de alterações da Configuração.** O sistema não registra quem mudou qual preço e quando. As cotações já geradas guardam os valores usados.
 - **Testes automáticos das telas.** O motor tem testes automáticos. As telas foram testadas no navegador, no computador e em tamanho de celular, com um roteiro, mas esse roteiro não está no repositório.
-- **Paginação.** O funil carrega as 300 negociações mais recentes e o histórico, as 200 cotações mais recentes. Para o volume do teste sobra; em produção precisaria de paginação e busca.
+- **Paginação.** O funil carrega todas as negociações em aberto (até mil) e as 200 fechadas mais recentes; o histórico, as 200 cotações mais recentes. Para o volume do teste sobra; em produção precisaria de paginação.
+
+## Limites conhecidos
+
+Apareceram na revisão de segurança e ficaram como estão, de propósito:
+
+- **O vendedor pode alterar as próprias negociações direto no banco.** As telas validam os dados (celular, etapa, motivo da perda), mas quem chamar a API do Supabase com o próprio login consegue gravar nas linhas dele sem passar por essa validação. Ele não alcança dados de outro vendedor, nem preços, nem cotações geradas. Fechar isso pede mover todas as gravações para funções no banco.
+- **Um número de cotação pode ser pulado.** O número vem de uma sequência do banco; se a gravação falhar depois de pegar o número, ele não é reaproveitado. A numeração continua única e crescente.
+- **Bloqueio de tentativas de login.** O limite é o do próprio Supabase Auth. O sistema mostra uma mensagem clara quando ele é atingido, mas não tem contagem própria por usuário.

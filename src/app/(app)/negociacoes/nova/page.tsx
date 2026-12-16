@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import { FormularioNegociacao } from "@/components/formulario-negociacao";
 import { Cabecalho } from "@/components/ui";
 import { exigirUsuario } from "@/lib/auth";
+import { marcasDasListas } from "@/lib/catalogo";
 import { salvarNegociacao } from "../acoes";
 
 export const metadata: Metadata = { title: "Nova negociação" };
 
 export default async function NovaNegociacao() {
   const { supabase, perfil } = await exigirUsuario();
-  const { data: bases } =
+  const [{ data: bases }, marcas] = await Promise.all([
     perfil.perfil === "admin"
-      ? await supabase.from("bases").select("id, nome").order("nome")
-      : { data: null };
+      ? supabase.from("bases").select("id, nome").order("nome")
+      : Promise.resolve({ data: null }),
+    marcasDasListas(supabase),
+  ]);
   return (
     <div className="mx-auto max-w-3xl">
       <Cabecalho
@@ -23,6 +26,7 @@ export default async function NovaNegociacao() {
         cancelar="/negociacoes"
         bases={bases ?? undefined}
         basePadrao={perfil.base_id}
+        marcasDasListas={marcas}
       />
     </div>
   );

@@ -71,6 +71,8 @@ Para rodar com o Supabase local (Docker): `npx supabase start` aplica as migraç
 
 O sistema roda em qualquer hospedagem de Next.js. Na Vercel: importe o repositório, cadastre as três variáveis acima em Environment Variables e publique.
 
+No projeto Supabase, depois de aplicar as migrações e rodar o `npm run seed`, desligue o cadastro aberto em Authentication → Sign In / Providers → **Allow new users to sign up**. O login por e-mail continua ligado; quem cria usuário é o administrador, pela tela de Usuários.
+
 ## Testes
 
 ```bash
@@ -80,6 +82,8 @@ npm run lint
 ```
 
 Os testes do motor não dependem de banco: rodam o cálculo direto sobre o `dados/dados.json` e sobre um catálogo pequeno, montado para exercitar uma regra por vez (bordas de faixa, arredondamento de meio centavo, vigência, desempate de modelo, conflito de adicionais, erros de entrada).
+
+Há também testes do que fica em volta do cálculo: a conferência entre o que a tela mostrou e o que o servidor vai gravar, a adesão que varia por plano e o resumo das listas.
 
 ## Como está organizado
 
@@ -101,7 +105,9 @@ src/components/        cotador, proposta, funil, editores de plano e tabela
 - Todas as telas exigem login, menos o login e a proposta pública.
 - Toda tabela tem RLS. Sem login não se lê nada: a proposta sai de uma função que devolve apenas o retrato da cotação daquele link.
 - O vendedor vê só as negociações dele; o administrador vê todas. Só o administrador altera a Configuração, e isso é verificado no banco, não só na tela.
-- Não há cadastro aberto: o usuário nasce desativado e só o administrador cria e ativa acessos.
+- Não há cadastro aberto: ele fica desligado no Supabase e, mesmo que alguém o religue, o usuário nasce desativado. Só o administrador cria e ativa acessos.
 - A cotação é calculada e gravada pelo servidor. O navegador nunca envia preço.
-- Uma cotação gerada não pode ser alterada nem apagada, nem pelo administrador: há uma trava no banco.
+- Uma cotação gerada não pode ser alterada, apagada nem esvaziada, nem pelo administrador: há travas no banco.
+- A proposta pública não devolve celular nem e-mail do cliente, nem identificadores internos: só o que a página mostra.
+- O cookie de sessão não é legível por JavaScript (`httpOnly`), e as páginas saem com cabeçalhos que impedem o navegador de adivinhar tipo de arquivo e de vazar o link da proposta para outros sites.
 - A chave de serviço do Supabase fica só no servidor. O `.env.local` não vai para o Git.
