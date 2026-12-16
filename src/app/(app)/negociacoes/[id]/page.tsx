@@ -22,7 +22,7 @@ import {
   numeroDaCotacao,
 } from "@/lib/formato";
 import { MARCA } from "@/lib/marca";
-import { rotuloDoAno, type Negociacao, type Retrato } from "@/lib/negociacoes";
+import { adesaoVariaPorPlano, rotuloDoAno, type Negociacao, type Retrato } from "@/lib/negociacoes";
 import { origemDoApp } from "@/lib/url";
 
 export const metadata: Metadata = { title: "Negociação" };
@@ -201,7 +201,10 @@ export default async function PaginaDaNegociacao({
                             ))}
                           </ul>
                           <p className="mt-3 text-sm text-suave">
-                            Adesão <span className="num font-semibold text-tinta">{formatarReais(r.adesao_final_centavos)}</span>
+                            Adesão{" "}
+                            <span className="num font-semibold text-tinta">
+                              {adesaoVariaPorPlano(r) ? "conforme o plano" : formatarReais(r.adesao_final_centavos)}
+                            </span>
                             {" · "}participação{" "}
                             <span className="num font-semibold text-tinta">{formatarReais(r.participacao.valor_centavos)}</span>
                             {r.cupom_pct ? ` · cupom de ${r.cupom_pct}%` : ""}

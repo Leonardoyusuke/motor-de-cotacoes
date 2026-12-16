@@ -11,7 +11,7 @@ import {
   NOMES_DAS_UFS,
   numeroDaCotacao,
 } from "@/lib/formato";
-import { rotuloDoAno, type Retrato } from "@/lib/negociacoes";
+import { adesaoVariaPorPlano, rotuloDoAno, type Retrato } from "@/lib/negociacoes";
 
 export const metadata: Metadata = { title: "Cotação" };
 
@@ -132,10 +132,12 @@ export default async function PaginaDaCotacao({ params }: PageProps<"/cotacoes/[
                   </Linha>
                   <Linha rotulo="Adesão da cotação">
                     <span className="num">
-                      {formatarReais(r.adesao_final_centavos)}
-                      {r.adesao_final_centavos !== r.adesao_original_centavos
-                        ? ` (de tabela ${formatarReais(r.adesao_original_centavos)})`
-                        : ""}
+                      {adesaoVariaPorPlano(r)
+                        ? `Conforme o plano (de tabela ${formatarReais(r.adesao_original_centavos)})`
+                        : formatarReais(r.adesao_final_centavos) +
+                          (r.adesao_final_centavos !== r.adesao_original_centavos
+                            ? ` (de tabela ${formatarReais(r.adesao_original_centavos)})`
+                            : "")}
                     </span>
                   </Linha>
                   <Linha rotulo="Rastreador">{r.cobra_rastreador ? "Obrigatório" : "Não exige"}</Linha>

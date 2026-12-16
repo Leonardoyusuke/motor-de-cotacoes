@@ -96,9 +96,16 @@ h1, h2, h3 {
   @page {
     margin: 12mm;
   }
+  /* No papel tudo sai um pouco menor (as medidas do sistema são em rem): o
+     plano escolhido, mesmo com todos os adicionais, cabe na primeira página
+     junto do cabeçalho, em A4 e em Carta. */
+  html {
+    font-size: 13px;
+  }
   /* A proposta no papel (ou em "Salvar como PDF"): o cabeçalho e o rodapé
      escuros saem com o fundo, os planos ficam um embaixo do outro com os
-     serviços em colunas, e nenhum cartão é cortado entre duas páginas. */
+     serviços em colunas, e nem os cartões, nem o resumo (adesão, participação
+     e rastreador), nem o bloco do vendedor são cortados entre duas páginas. */
   .proposta {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -106,10 +113,13 @@ h1, h2, h3 {
   .proposta-planos {
     grid-template-columns: 1fr !important;
   }
-  .proposta-plano {
+  .proposta-plano,
+  .proposta-resumo,
+  .proposta-vendedor {
     break-inside: avoid;
   }
-  .proposta-titulo {
+  .proposta-titulo,
+  .proposta-vendedor {
     break-after: avoid;
   }
   .proposta-selo {
@@ -119,9 +129,9 @@ h1, h2, h3 {
   }
   .proposta-servicos {
     columns: 3;
-    column-gap: 1.5rem;
-    font-size: 12px;
-    line-height: 1.35;
+    column-gap: 1.25rem;
+    font-size: 11px;
+    line-height: 1.3;
   }
   .proposta-servicos li {
     break-inside: avoid;

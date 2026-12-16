@@ -23,7 +23,7 @@ Nenhum preço está no código: tudo o que a cotação usa vem do banco e pode s
 
 ## Como rodar
 
-Você precisa do Node 20 ou mais novo e de um projeto no Supabase.
+Você precisa do Node 22 ou mais novo (a biblioteca do Supabase exige) e de um projeto no Supabase.
 
 1. **Instale as dependências**
 
@@ -108,6 +108,6 @@ src/components/        cotador, proposta, funil, editores de plano e tabela
 - Não há cadastro aberto: ele fica desligado no Supabase e, mesmo que alguém o religue, o usuário nasce desativado. Só o administrador cria e ativa acessos.
 - A cotação é calculada e gravada pelo servidor. O navegador nunca envia preço.
 - Uma cotação gerada não pode ser alterada, apagada nem esvaziada, nem pelo administrador: há travas no banco.
-- A proposta pública não devolve celular nem e-mail do cliente, nem identificadores internos: só o que a página mostra.
+- A proposta pública não devolve celular nem e-mail do cliente, nem os identificadores do vendedor e da base.
 - O cookie de sessão não é legível por JavaScript (`httpOnly`), e as páginas saem com cabeçalhos que impedem o navegador de adivinhar tipo de arquivo e de vazar o link da proposta para outros sites.
 - A chave de serviço do Supabase fica só no servidor. O `.env.local` não vai para o Git.

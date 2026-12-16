@@ -58,8 +58,9 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
   // Folga de um dia pro fuso; o filtro fino é feito abaixo, no dia de Brasília.
   const desde = `${somarDias(inicioDoMes, -1)}T00:00:00Z`;
 
-  // Cotações dos últimos 8 dias: cobre as de hoje e qualquer proposta que ainda
-  // não venceu (a validade é de 7 dias), mesmo na virada do mês.
+  // Cotações dos últimos 8 dias (cobre as de hoje e as propostas que ainda não
+  // venceram, mesmo na virada do mês) e também as que ainda valem por terem
+  // sido feitas com data futura: a validade conta da data da cotação.
   const cotacoesDesde = `${somarDias(hoje, -8)}T00:00:00Z`;
 
   // As quatro consultas vão juntas. Nenhuma baixa o retrato inteiro: do retrato
@@ -85,7 +86,7 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
         .select(
           "id, numero, status, criado_em, valida_ate, negociacao_id, cliente_nome:retrato->cliente->>nome, negociacoes(etapa)",
         )
-        .gte("criado_em", cotacoesDesde)
+        .or(`criado_em.gte.${cotacoesDesde},valida_ate.gte.${hoje}`)
         .order("criado_em", { ascending: false })
         .limit(1000)
         .returns<CotacaoRecente[]>(),
@@ -94,6 +95,8 @@ export default async function Inicio({ searchParams }: PageProps<"/">) {
         .select("tipo, descricao, criado_em, negociacao_id, cotacao_id, negociacoes(etapa)")
         .gte("criado_em", desde)
         .in("tipo", ["proposta_enviada", "etapa_alterada"])
+        // Se passar do limite, ficam os mais recentes: os de hoje nunca somem.
+        .order("criado_em", { ascending: false })
         .limit(1000)
         .returns<Evento[]>(),
     ]);

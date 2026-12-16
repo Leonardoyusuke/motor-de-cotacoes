@@ -1,7 +1,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 export const SEM_CONEXAO =
-  "Não deu pra falar com o servidor. Confira a conexão e tente de novo: o que está na tela continua aqui.";
+  "Não deu pra falar com o servidor. Confira a conexão e tente de novo: o que está na tela continua aqui. Se o aviso continuar, recarregue a página.";
 
 /**
  * Chama uma ação do servidor a partir do navegador. Se a chamada falhar (celular

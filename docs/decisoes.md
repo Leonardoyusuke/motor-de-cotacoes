@@ -12,7 +12,7 @@
 
 **Quem calcula e grava é o servidor.** A tela envia só as escolhas (plano, adicionais, cupom, adesão, data). O servidor recalcula tudo e grava. Não há como gravar uma cotação com preço inventado.
 
-**Só se grava o que o vendedor viu.** Ao gerar, a tela manda junto um resumo dos valores que estava mostrando. Se o recálculo do servidor der outro resultado (o administrador mudou a tabela nesse meio-tempo, ou o veículo foi editado em outra aba), a cotação não é gravada: a tela mostra os valores novos e pede para gerar de novo.
+**Só se grava o que o vendedor viu.** Ao gerar, a tela manda junto um resumo dos valores que estava mostrando. Se o recálculo do servidor der outro resultado (o administrador mudou a tabela nesse meio-tempo, por exemplo), a cotação não é gravada: a tela mostra os valores novos e pede para gerar de novo. O mesmo acontece se o botão for tocado enquanto os valores de outra data ainda estão chegando.
 
 **Veículo fora da tabela também vira cotação.** Fica registrada com o motivo (modelo fora da lista, ano não coberto, acima do teto, sem faixa), sem proposta. O vendedor e o administrador veem que aquele veículo já foi consultado.
 
@@ -20,7 +20,11 @@
 
 **A mensalidade não é editável.** Só muda por adicional e cupom. A adesão pode ser combinada por plano, e nunca fica negativa.
 
-**Proposta pública por link com código aleatório.** O link tem um código de 32 caracteres sorteado pelo banco. A página lê a cotação por uma função que só devolve o retrato daquele código, sem celular, e-mail nem identificadores internos, e registra cada abertura, para o vendedor saber que o cliente viu. A prévia que o WhatsApp e outros aplicativos montam ao receber o link não conta como abertura.
+**Proposta pública por link com código aleatório.** O link tem um código de 32 caracteres sorteado pelo banco. A página lê a cotação por uma função que só devolve o retrato daquele código, sem o celular e o e-mail do cliente e sem os identificadores do vendedor e da base, e registra cada abertura, para o vendedor saber que o cliente viu. A prévia que o WhatsApp e outros aplicativos montam ao receber o link não conta como abertura.
+
+**Sair encerra só o aparelho em uso.** Quem usa o mesmo acesso em outro aparelho continua logado e não perde o que está digitando. Desativar um usuário, ao contrário, vale na hora em todos os aparelhos: cada página confere se o acesso continua ativo.
+
+**A busca do histórico junta cliente, marca, modelo e placa.** O banco monta um texto só com os quatro, em minúsculas e sem acento, e cada palavra digitada precisa aparecer nele: "joao", "peugeot 208" e a placa com ou sem traço funcionam. Só dígitos procura o número da cotação; com três ou mais, também modelo e placa.
 
 **Regras do funil.** Gerar a cotação leva a negociação para "Cotação"; enviar a proposta leva para "Em negociação". "Venda" exige cotação com plano escolhido. "Perdida" exige motivo.
 
@@ -44,8 +48,11 @@
 
 ## Limites conhecidos
 
-Apareceram na revisão de segurança e ficaram como estão, de propósito:
+Apareceram nas revisões e ficaram como estão, de propósito:
 
 - **O vendedor pode alterar as próprias negociações direto no banco.** As telas validam os dados (celular, etapa, motivo da perda), mas quem chamar a API do Supabase com o próprio login consegue gravar nas linhas dele sem passar por essa validação. Ele não alcança dados de outro vendedor, nem preços, nem cotações geradas. Fechar isso pede mover todas as gravações para funções no banco.
 - **Um número de cotação pode ser pulado.** O número vem de uma sequência do banco; se a gravação falhar depois de pegar o número, ele não é reaproveitado. A numeração continua única e crescente.
+- **O código da tabela de preços guarda a data com que ela foi criada.** Se o início da vigência for mudado depois, não dá para criar outra tabela da mesma regional com a data antiga; a tela explica e pede para criar com outra data e ajustar o início no editor.
+- **Sessão encerrada com a tela de cotar aberta.** Se o acesso for desativado ou a sessão cair com essa tela aberta, o próximo ajuste mostra um aviso de conexão que pede para recarregar a página; ao recarregar, o sistema leva ao login. Nada é gravado nesse meio-tempo.
+- **Cabeçalho da tela de cotar depois de "os valores mudaram".** Os planos e o resumo passam a mostrar os valores novos na hora; os dados do veículo no topo da tela só se atualizam quando a página é recarregada.
 - **Bloqueio de tentativas de login.** O limite é o do próprio Supabase Auth. O sistema mostra uma mensagem clara quando ele é atingido, mas não tem contagem própria por usuário.

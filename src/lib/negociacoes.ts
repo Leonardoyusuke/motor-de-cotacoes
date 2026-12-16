@@ -73,10 +73,20 @@ export function impressaoDaCotacao(r: ResultadoCotacao, data: string): string {
     data,
     r.tabela,
     r.valida_ate,
+    r.categoria,
+    r.faixa.join("-"),
+    r.cobra_rastreador ? 1 : 0,
     r.adesao_final_centavos,
     r.participacao.valor_centavos,
     ...r.planos.map((p) =>
-      [p.plano, p.selecionado ? 1 : 0, p.mensalidade_final_centavos, p.adesao_final_centavos].join(":"),
+      [
+        p.plano,
+        p.selecionado ? 1 : 0,
+        p.mensalidade_final_centavos,
+        p.adesao_final_centavos,
+        p.qtd_servicos,
+        p.adicionais_marcados.join("+"),
+      ].join(":"),
     ),
   ].join("|");
 }

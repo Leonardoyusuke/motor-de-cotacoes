@@ -27,6 +27,23 @@ interface Linha {
   resumo: ResumoCurto | null;
 }
 
+const PLACA_COM_TRACO = /^[a-z]{3}-\d[a-z\d]\d{2}$/;
+
+/**
+ * As palavras que a busca procura: minúsculas e sem acento, como o campo
+ * "busca" do banco. A placa é gravada sem traço, então "ABC-1D23" perde o dela.
+ */
+function palavrasDaBusca(texto: string): string[] {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 6)
+    .map((p) => (PLACA_COM_TRACO.test(p) ? p.replace("-", "") : p));
+}
+
 const FILTROS = [
   { id: "", nome: "Todas" },
   { id: "ok", nome: "Com proposta" },
@@ -39,26 +56,39 @@ export default async function PaginaDeCotacoes({ searchParams }: PageProps<"/cot
   const status = typeof sp.status === "string" ? sp.status : "";
   const { supabase } = await exigirUsuario();
 
-  let consulta = supabase
-    .from("cotacoes")
-    // Do retrato vêm só o nome do cliente, o veículo e o resumo: a lista não
-    // precisa baixar o retrato inteiro de cada cotação.
-    .select(
-      "id, numero, token, status, criado_em, valida_ate, motivo, negociacao_id, cliente_nome:retrato->cliente->>nome, veiculo_marca:retrato->veiculo->>marca, veiculo_modelo:retrato->veiculo->>modelo, resumo",
-    )
-    .order("criado_em", { ascending: false })
-    .limit(200);
-  if (status === "ok" || status === "fora_da_tabela") consulta = consulta.eq("status", status);
+  const listar = () => {
+    const consulta = supabase
+      .from("cotacoes")
+      // Do retrato vêm só o nome do cliente, o veículo e o resumo: a lista não
+      // precisa baixar o retrato inteiro de cada cotação.
+      .select(
+        "id, numero, token, status, criado_em, valida_ate, motivo, negociacao_id, cliente_nome:retrato->cliente->>nome, veiculo_marca:retrato->veiculo->>marca, veiculo_modelo:retrato->veiculo->>modelo, resumo",
+      )
+      .order("criado_em", { ascending: false })
+      .limit(200);
+    return status === "ok" || status === "fora_da_tabela" ? consulta.eq("status", status) : consulta;
+  };
+  // Cada palavra digitada precisa aparecer no cliente, na marca, no modelo ou
+  // na placa (o campo "busca" do banco junta os quatro, sem acento).
+  const porTexto = () =>
+    palavrasDaBusca(busca).reduce((c, palavra) => c.ilike("busca", `%${palavra}%`), listar());
+
+  let lista: Linha[];
   if (/^\d+$/.test(busca)) {
-    consulta = consulta.eq("numero", Number(busca));
-  } else if (busca) {
-    const termo = busca.replace(/[%,()]/g, " ");
-    consulta = consulta.or(
-      `retrato->cliente->>nome.ilike.%${termo}%,retrato->veiculo->>modelo.ilike.%${termo}%,retrato->veiculo->>placa.ilike.%${termo}%`,
-    );
+    // Só dígitos: é o número da cotação. Com três ou mais pode ser também um
+    // modelo (208, 3008) ou um pedaço da placa; a cotação com esse número vem
+    // primeiro. Um ou dois dígitos aparecem em quase todo modelo e placa, então
+    // valem só como número.
+    const [{ data: porNumero }, { data: outras }] = await Promise.all([
+      listar().eq("numero", Number(busca)).returns<Linha[]>(),
+      busca.length >= 3 ? porTexto().returns<Linha[]>() : Promise.resolve({ data: [] as Linha[] }),
+    ]);
+    const jaVeio = new Set((porNumero ?? []).map((c) => c.id));
+    lista = [...(porNumero ?? []), ...(outras ?? []).filter((c) => !jaVeio.has(c.id))];
+  } else {
+    const { data } = await (busca ? porTexto() : listar()).returns<Linha[]>();
+    lista = data ?? [];
   }
-  const { data } = await consulta.returns<Linha[]>();
-  const lista = data ?? [];
   const hoje = hojeEmBrasilia();
 
   return (
@@ -73,7 +103,7 @@ export default async function PaginaDeCotacoes({ searchParams }: PageProps<"/cot
           name="q"
           defaultValue={busca}
           className="campo sm:max-w-sm"
-          placeholder="Buscar por cliente, modelo, placa ou nº"
+          placeholder="Buscar por cliente, veículo, placa ou nº"
           aria-label="Buscar cotação"
         />
         <select name="status" defaultValue={status} className="campo sm:w-48" aria-label="Situação">

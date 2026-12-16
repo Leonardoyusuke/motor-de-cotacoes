@@ -33,6 +33,8 @@ export async function entrar(_estado: EstadoDaAcao, dados: FormData): Promise<Es
 
 export async function sair() {
   const supabase = await criarClienteServidor();
-  await supabase.auth.signOut();
+  // Só este aparelho. O padrão da biblioteca encerra a sessão em todos, e quem
+  // estivesse no meio de uma cotação com o mesmo acesso perderia o que digitou.
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }

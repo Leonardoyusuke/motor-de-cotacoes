@@ -23,9 +23,10 @@ revoke truncate, references, trigger on all tables in schema public from authent
 alter default privileges in schema public revoke truncate, references, trigger on tables from authenticated;
 
 -- ---------------------------------------------------------------------------
--- Proposta pública: devolve só o que a página do cliente mostra. O retrato
--- gravado guarda também o celular e o e-mail do cliente, o e-mail de login do
--- vendedor e quem cotou; nada disso precisa sair pra quem só tem o link.
+-- Proposta pública: devolve o retrato sem os dados de contato do cliente e sem
+-- os identificadores do vendedor e da base. O retrato gravado guarda o celular
+-- e o e-mail do cliente, o e-mail de login do vendedor e quem cotou; nada disso
+-- precisa sair pra quem só tem o link.
 -- ---------------------------------------------------------------------------
 
 create or replace function public.proposta_publica(p_token text)

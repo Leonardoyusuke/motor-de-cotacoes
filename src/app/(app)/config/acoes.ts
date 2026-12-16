@@ -294,6 +294,25 @@ export async function excluirPlano(_e: EstadoDaAcao, dados: FormData): Promise<E
 
 // --- Tabelas de preços -------------------------------------------------------
 
+/**
+ * O código da tabela é "regional-data de início" e não muda quando o início é
+ * editado depois. Por isso a criação pode esbarrar em duas coisas diferentes:
+ * outra tabela começando no mesmo dia, ou uma tabela criada com essa data cujo
+ * início foi mudado. Cada uma tem a sua explicação.
+ */
+async function tabelaRepetida(
+  mensagem: string,
+  comecaNesseDia: () => Promise<boolean>,
+): Promise<string | null> {
+  if (!/duplicate key/i.test(mensagem)) return null;
+  // Com as duas coisas repetidas o banco reclama primeiro do código, então é
+  // preciso olhar se alguma tabela da regional começa mesmo nesse dia.
+  if (/tabelas_pkey/.test(mensagem) && !(await comecaNesseDia())) {
+    return "Já existe uma tabela dessa regional criada com essa data, mesmo que o início dela tenha mudado depois. Crie com outra data e ajuste o início no editor.";
+  }
+  return "Já existe uma tabela dessa regional começando nesse dia.";
+}
+
 export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<EstadoDaAcao> {
   const { supabase } = await exigirAdmin();
   const origem = texto(dados, "origem");
@@ -303,6 +322,14 @@ export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<Es
   if (!dataValida(vigente_de)) return { erro: "Informe a data de início da vigência." };
 
   let id: string;
+  const comecaNesseDia = (regionalId: string) => async () => {
+    const { count } = await supabase
+      .from("tabelas")
+      .select("id", { count: "exact", head: true })
+      .eq("regional_id", regionalId)
+      .eq("vigente_de", vigente_de);
+    return (count ?? 0) > 0;
+  };
   if (origem) {
     const { data: o } = await supabase
       .from("tabelas")
@@ -326,9 +353,9 @@ export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<Es
     });
     if (error) {
       return {
-        erro: /duplicate key/i.test(error.message)
-          ? "Já existe uma tabela dessa regional começando nesse dia."
-          : traduzir(error.message, "Não deu pra duplicar a tabela."),
+        erro:
+          (await tabelaRepetida(error.message, comecaNesseDia(o.regional_id))) ??
+          traduzir(error.message, "Não deu pra duplicar a tabela."),
       };
     }
   } else {
@@ -350,9 +377,9 @@ export async function criarTabela(_e: EstadoDaAcao, dados: FormData): Promise<Es
     });
     if (error) {
       return {
-        erro: /duplicate key/i.test(error.message)
-          ? "Já existe uma tabela dessa regional começando nesse dia."
-          : traduzir(error.message, "Não deu pra criar a tabela."),
+        erro:
+          (await tabelaRepetida(error.message, comecaNesseDia(regional))) ??
+          traduzir(error.message, "Não deu pra criar a tabela."),
       };
     }
   }

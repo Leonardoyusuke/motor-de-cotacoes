@@ -8,9 +8,10 @@ import { entrar } from "./acoes";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function PaginaDeLogin() {
+export default async function PaginaDeLogin({ searchParams }: PageProps<"/login">) {
   const { perfil } = await obterSessao();
   if (perfil) redirect("/");
+  const { motivo } = await searchParams;
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
@@ -39,6 +40,11 @@ export default async function PaginaDeLogin() {
           </div>
           <h1 className="text-2xl font-bold">Entrar</h1>
           <p className="mt-1 text-sm text-suave">Use o acesso que o administrador criou pra você.</p>
+          {motivo === "sessao" && (
+            <p role="status" className="mt-4 rounded-lg bg-ambar-claro px-3 py-2 text-sm text-amber-900">
+              Sua sessão terminou. Entre de novo pra continuar.
+            </p>
+          )}
 
           <Formulario acao={entrar} className="mt-6 space-y-4">
             <div>

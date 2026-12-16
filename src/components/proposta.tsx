@@ -1,5 +1,6 @@
 import { Logo } from "@/components/logo";
 import {
+  diaEmBrasilia,
   formatarCelular,
   formatarData,
   formatarReais,
@@ -161,6 +162,9 @@ export function Proposta({
   const vencida = hoje > validaAte;
   const escolhido = r.planos.find((p) => p.selecionado);
   const adesaoPorPlano = adesaoVariaPorPlano(r);
+  // O dia em que a proposta foi gerada. A data da cotação pode ser outra (a
+  // tabela de um dia passado ou futuro) e só define os preços e a validade.
+  const emitidaEm = retrato.gerada_em ? diaEmBrasilia(retrato.gerada_em) : retrato.entrada.data;
   const primeiroNome = retrato.cliente.nome.trim().split(/\s+/)[0];
   const vendedorPrimeiroNome =
     retrato.vendedor.nome.trim().split(/\s+/)[0] || "o vendedor";
@@ -247,7 +251,7 @@ export function Proposta({
           </div>
         </section>
 
-        <section className="grid gap-5 border-t border-linha px-5 py-6 sm:grid-cols-3 sm:px-8">
+        <section className="proposta-resumo grid gap-5 border-t border-linha px-5 py-6 sm:grid-cols-3 sm:px-8">
           <div>
             <p className="sobrelinha">Adesão (uma vez)</p>
             <p className="num mt-1 text-xl font-bold">
@@ -294,7 +298,7 @@ export function Proposta({
           </div>
         </section>
 
-        <section className="flex flex-col gap-4 border-t border-linha bg-tinta px-5 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <section className="proposta-vendedor flex flex-col gap-4 border-t border-linha bg-tinta px-5 py-6 text-white sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/55">
               Seu vendedor
@@ -325,9 +329,15 @@ export function Proposta({
         <footer className="px-5 py-5 text-xs leading-relaxed text-suave sm:px-8">
           <p>
             Proposta nº <span className="num">{numeroDaCotacao(numero)}</span>,
-            emitida em{" "}
-            <span className="num">{formatarData(retrato.entrada.data)}</span> e
-            válida até <span className="num">{formatarData(validaAte)}</span>.{" "}
+            emitida em <span className="num">{formatarData(emitidaEm)}</span>
+            {emitidaEm !== retrato.entrada.data && (
+              <>
+                {" "}
+                com os preços de{" "}
+                <span className="num">{formatarData(retrato.entrada.data)}</span>
+              </>
+            )}{" "}
+            e válida até <span className="num">{formatarData(validaAte)}</span>.{" "}
             {MARCA.rodape}
           </p>
           <p className="mt-1.5 font-semibold text-tinta">

@@ -92,7 +92,7 @@ function DialogoDePerda({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-perda"
-        className="w-full max-w-md rounded-t-2xl bg-white p-6 shadow-xl sm:rounded-2xl"
+        className="max-h-dvh w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-6 shadow-xl sm:rounded-2xl"
       >
         <h2 id="titulo-perda" className="text-lg font-bold">
           Por que a negociação foi perdida?

@@ -49,6 +49,8 @@ function PlanoCartao({
   // Com o campo em uso, a resposta de um ajuste anterior não apaga o que está
   // sendo digitado.
   const [editando, setEditando] = useState(false);
+  // Só vira adesão combinada o que a pessoa digitou nesta visita ao campo.
+  const digitou = useRef(false);
   if (plano.adesao_final_centavos !== adesaoVista) {
     setAdesaoVista(plano.adesao_final_centavos);
     if (!editando) setAdesao(centavosParaCampo(plano.adesao_final_centavos));
@@ -189,10 +191,23 @@ function PlanoCartao({
               className="campo num pl-10"
               value={adesao}
               disabled={travado}
-              onFocus={() => setEditando(true)}
-              onChange={(e) => setAdesao(e.target.value)}
+              onFocus={() => {
+                setEditando(true);
+                digitou.current = false;
+              }}
+              onChange={(e) => {
+                digitou.current = true;
+                setAdesao(e.target.value);
+              }}
               onBlur={() => {
                 setEditando(false);
+                // Entrou e saiu sem digitar: o campo volta pra adesão que o
+                // plano tem agora. Se a tabela mudou com o campo em foco (outra
+                // data), a adesão antiga não é gravada como combinada.
+                if (!digitou.current) {
+                  setAdesao(centavosParaCampo(plano.adesao_final_centavos));
+                  return;
+                }
                 const centavos = reaisParaCentavos(adesao);
                 if (centavos === null || centavos < 0) {
                   setAdesao(centavosParaCampo(plano.adesao_original_centavos));
@@ -285,7 +300,9 @@ export function Cotador({
       } catch (falha) {
         unstable_rethrow(falha);
         if (meu === pedido.current) {
-          setErro("Não deu pra atualizar os valores. Confira a conexão e ajuste de novo.");
+          setErro(
+            "Não deu pra atualizar os valores. Confira a conexão e ajuste de novo. Se o aviso continuar, recarregue a página.",
+          );
         }
       } finally {
         if (meu === pedido.current) setSimulando(false);
@@ -309,6 +326,14 @@ export function Cotador({
   function gerar() {
     setErro("");
     setAviso("");
+    // O que estava na tela no toque. Cupom, adicional e adesão mudam só o
+    // valor que o próprio vendedor acabou de pedir; trocar a data pode trocar a
+    // tabela inteira, tirar o plano escolhido ou deixar o veículo fora dela.
+    const antes = {
+      data: mostrado.current.data,
+      status: mostrado.current.resultado.status,
+      plano: ajustesAtuais.current.plano,
+    };
     iniciarGeracao(async () => {
       try {
         // O último ajuste precisa ter chegado na tela: o que se grava é o que o
@@ -316,6 +341,16 @@ export function Cotador({
         await simulacao.current;
         const visto = mostrado.current;
         if (visto.resultado.status === "erro") return;
+        if (
+          visto.data !== antes.data ||
+          visto.resultado.status !== antes.status ||
+          ajustesAtuais.current.plano !== antes.plano
+        ) {
+          // A troca de data ainda estava a caminho quando o botão foi tocado:
+          // os valores chegaram agora e o vendedor ainda não viu. Não grava.
+          setAviso((atual) => atual || "Os valores são de outra data. Confira e toque de novo pra gerar.");
+          return;
+        }
         const r = await gerarCotacao(
           negociacaoId,
           ajustesAtuais.current,
@@ -328,7 +363,9 @@ export function Cotador({
         // Deu certo: o servidor gravou e mandou ir pra negociação.
         unstable_rethrow(falha);
         // Caiu a conexão: os ajustes continuam na tela, é só tocar de novo.
-        setErro("Não deu pra gerar a cotação. Confira a conexão e toque de novo.");
+        setErro(
+          "Não deu pra gerar a cotação. Confira a conexão e toque de novo. Se o aviso continuar, recarregue a página.",
+        );
       }
     });
   }
@@ -628,7 +665,12 @@ export function Cotador({
                     ? `Gerar cotação · ${escolhido.nome} ${formatarReais(escolhido.mensalidade_final_centavos)}/mês`
                     : "Gerar cotação com os planos"}
               </button>
-              <p className="mt-1.5 text-center text-xs text-suave">
+              {/* No celular a legenda sem plano ocupa duas linhas. A altura fica
+                  reservada pra barra não encolher enquanto os valores atualizam
+                  (o botão sairia de baixo do dedo no meio do toque). */}
+              <p
+                className={`mt-1.5 text-center text-xs text-suave ${escolhido ? "" : "min-h-8 lg:min-h-0"}`}
+              >
                 {simulando
                   ? "Atualizando os valores…"
                   : escolhido
