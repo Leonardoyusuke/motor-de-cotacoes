@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { registrarEnvio } from "@/app/(app)/negociacoes/acoes";
+import { chamarAcao } from "@/lib/chamar-acao";
 
 /**
  * Enviar a proposta: abre o WhatsApp do cliente com a mensagem pronta e
@@ -41,7 +42,8 @@ export function AcoesDaProposta({
         className={`btn-ambar ${tamanho}`}
         onClick={() => {
           iniciar(async () => {
-            await registrarEnvio(cotacaoId);
+            // Sem conexão o envio não fica registrado, mas o WhatsApp abre do mesmo jeito.
+            await chamarAcao(() => registrarEnvio(cotacaoId));
           });
         }}
       >

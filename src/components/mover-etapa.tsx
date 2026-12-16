@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { moverEtapa } from "@/app/(app)/negociacoes/acoes";
+import { chamarAcao } from "@/lib/chamar-acao";
 import { MOTIVOS_DE_PERDA } from "@/lib/negociacoes";
 import { ETAPAS } from "./ui";
 
@@ -21,7 +22,7 @@ export function useMoverEtapa() {
     }
     setMensagem({});
     iniciar(async () => {
-      setMensagem(await moverEtapa(negociacaoId, etapa, motivo));
+      setMensagem(await chamarAcao(() => moverEtapa(negociacaoId, etapa, motivo)));
     });
   }
 

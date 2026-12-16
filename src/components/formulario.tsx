@@ -1,7 +1,16 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useRef, useTransition } from "react";
+import {
+  createContext,
+  useActionState,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { EstadoDaAcao } from "@/lib/auth";
+import { chamarAcao } from "@/lib/chamar-acao";
 
 type Acao = (estado: EstadoDaAcao, dados: FormData) => Promise<EstadoDaAcao>;
 
@@ -23,8 +32,13 @@ export function Formulario({
   className?: string;
   limparAoSalvar?: boolean;
 }) {
-  const [estado, enviar, enviando] = useActionState(acao, {});
-  const [, iniciar] = useTransition();
+  // Antes de o JavaScript carregar (ou sem ele), o envio passa por aqui.
+  const [estadoSemJs, enviarSemJs, enviandoSemJs] = useActionState(acao, {});
+  // Com a página pronta, a ação é chamada direto (veja o onSubmit).
+  const [estadoComJs, setEstadoComJs] = useState<EstadoDaAcao | null>(null);
+  const [enviandoComJs, iniciar] = useTransition();
+  const estado = estadoComJs ?? estadoSemJs;
+  const enviando = enviandoComJs || enviandoSemJs;
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -36,16 +50,19 @@ export function Formulario({
       ref={ref}
       // O "action" só vale antes de o JavaScript carregar (ou sem ele): o form
       // sai do servidor como POST, e a senha nunca vai parar na URL.
-      action={enviar}
+      action={enviarSemJs}
       className={className}
       // Com a página pronta, quem envia é o onSubmit: pelo "action" o React
       // limparia os campos quando a ação volta, mesmo com erro, e o vendedor
-      // perderia o que digitou por causa de um celular incompleto.
+      // perderia o que digitou por causa de um celular incompleto. Se a conexão
+      // cair no envio, o aviso aparece aqui e os campos continuam preenchidos.
       onSubmit={(evento) => {
         evento.preventDefault();
         const botao = (evento.nativeEvent as SubmitEvent).submitter;
         const dados = new FormData(evento.currentTarget, botao);
-        iniciar(() => enviar(dados));
+        iniciar(async () => {
+          setEstadoComJs(await chamarAcao(() => acao(estado, dados)));
+        });
       }}
     >
       <Enviando.Provider value={enviando}>

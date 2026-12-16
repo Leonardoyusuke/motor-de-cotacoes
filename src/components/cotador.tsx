@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { gerarCotacao, simularCotacao } from "@/app/(app)/negociacoes/acoes";
 import {
@@ -281,7 +282,8 @@ export function Cotador({
           if (meu !== pedido.current) return;
         }
         mostrar(r.resultado, r.data);
-      } catch {
+      } catch (falha) {
+        unstable_rethrow(falha);
         if (meu === pedido.current) {
           setErro("Não deu pra atualizar os valores. Confira a conexão e ajuste de novo.");
         }
@@ -308,19 +310,26 @@ export function Cotador({
     setErro("");
     setAviso("");
     iniciarGeracao(async () => {
-      // O último ajuste precisa ter chegado na tela: o que se grava é o que o
-      // vendedor está vendo.
-      await simulacao.current;
-      const visto = mostrado.current;
-      if (visto.resultado.status === "erro") return;
-      const r = await gerarCotacao(
-        negociacaoId,
-        ajustesAtuais.current,
-        impressaoDaCotacao(visto.resultado, visto.data),
-      );
-      if (!r) return;
-      if (r.resultado && r.data) mostrar(r.resultado, r.data);
-      if (r.erro) setErro(r.erro);
+      try {
+        // O último ajuste precisa ter chegado na tela: o que se grava é o que o
+        // vendedor está vendo.
+        await simulacao.current;
+        const visto = mostrado.current;
+        if (visto.resultado.status === "erro") return;
+        const r = await gerarCotacao(
+          negociacaoId,
+          ajustesAtuais.current,
+          impressaoDaCotacao(visto.resultado, visto.data),
+        );
+        if (!r) return;
+        if (r.resultado && r.data) mostrar(r.resultado, r.data);
+        if (r.erro) setErro(r.erro);
+      } catch (falha) {
+        // Deu certo: o servidor gravou e mandou ir pra negociação.
+        unstable_rethrow(falha);
+        // Caiu a conexão: os ajustes continuam na tela, é só tocar de novo.
+        setErro("Não deu pra gerar a cotação. Confira a conexão e toque de novo.");
+      }
     });
   }
 
@@ -457,7 +466,9 @@ export function Cotador({
   const adesaoPorPlano = resultado.status === "ok" && adesaoVariaPorPlano(resultado);
 
   return (
-    <div className={ok ? "pb-28 lg:pb-0" : undefined}>
+    // No celular o botão fica preso embaixo; o respiro no fim da página cresce
+    // junto com ele quando há um aviso, pra nada do resumo ficar escondido.
+    <div className={ok ? `${erro || aviso ? "pb-52" : "pb-28"} lg:pb-0` : undefined}>
       {resultado.status === "ok" && (
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           <span className="etiqueta bg-white text-tinta ring-1 ring-linha">

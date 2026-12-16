@@ -7,6 +7,7 @@ import {
   type TabelaParaSalvar,
 } from "@/app/(app)/config/acoes";
 import type { EstadoDaAcao } from "@/lib/auth";
+import { chamarAcao } from "@/lib/chamar-acao";
 import { centavosParaCampo, formatarReais, reaisParaCentavos } from "@/lib/formato";
 import { Mensagem } from "./formulario";
 
@@ -154,10 +155,12 @@ export function EditorDeTabela({
     setEstado({});
     iniciar(async () => {
       setEstado(
-        await salvarTabela({
-          ...t,
-          faixas: faixas.map((f) => ({ ...f, chave: undefined })),
-        }),
+        await chamarAcao(() =>
+          salvarTabela({
+            ...t,
+            faixas: faixas.map((f) => ({ ...f, chave: undefined })),
+          }),
+        ),
       );
     });
   }

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { salvarPlano, type PlanoParaSalvar } from "@/app/(app)/config/acoes";
+import { chamarAcao } from "@/lib/chamar-acao";
 import type { EstadoDaAcao } from "@/lib/auth";
 import { centavosParaCampo, reaisParaCentavos } from "@/lib/formato";
 import { Mensagem } from "./formulario";
@@ -65,7 +66,7 @@ export function EditorDePlano({
       const composicao = Object.fromEntries(
         Object.entries(p.composicao).filter(([regional]) => p.regionais.includes(regional)),
       );
-      setEstado(await salvarPlano({ ...p, composicao }));
+      setEstado(await chamarAcao(() => salvarPlano({ ...p, composicao })));
     });
   }
 
