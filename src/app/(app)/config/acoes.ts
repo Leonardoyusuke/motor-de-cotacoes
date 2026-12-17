@@ -545,8 +545,7 @@ export async function salvarUsuario(_e: EstadoDaAcao, dados: FormData): Promise<
     }
     const { error } = await admin
       .from("perfis")
-      // Campo vazio (só passa ao desativar) não apaga o número que já estava gravado.
-      .update({ nome, perfil, base_id, ativo, ...(whatsapp ? { whatsapp } : {}) })
+      .update({ nome, perfil, base_id, whatsapp, ativo })
       .eq("id", id);
     if (error) return { erro: "Não deu pra salvar o usuário." };
     atualizar();
