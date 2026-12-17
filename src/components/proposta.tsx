@@ -2,6 +2,7 @@ import { Logo } from "@/components/logo";
 import {
   diaEmBrasilia,
   formatarCelular,
+  veiculoNaFrase,
   formatarData,
   formatarReais,
   linkDoWhatsApp,
@@ -45,8 +46,8 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
       </p>
       {comDesconto && (
         <p className="mt-1.5 text-sm text-suave">
-          <span className="num line-through">{formatarReais(cheia)}</span>
-          <span className="etiqueta ml-2 bg-verde-claro text-verde-forte">
+          <span className="num line-through">{formatarReais(cheia)}</span>{" "}
+          <span className="etiqueta ml-1 bg-verde-claro text-verde-forte">
             {plano.cupom_pct}% de desconto
           </span>
         </p>
@@ -116,8 +117,9 @@ function Plano({ plano, destaque }: { plano: PlanoCotado; destaque: boolean }) {
         <span className="num font-semibold text-tinta">
           {formatarReais(plano.adesao_final_centavos)}
         </span>
+        {plano.adesao_final_centavos !== plano.adesao_original_centavos && " "}
         {plano.adesao_final_centavos !== plano.adesao_original_centavos && (
-          <span className="num ml-1.5 line-through">
+          <span className="num ml-0.5 line-through">
             {formatarReais(plano.adesao_original_centavos)}
           </span>
         )}
@@ -166,6 +168,7 @@ export function Proposta({
   // tabela de um dia passado ou futuro) e só define os preços e a validade.
   const emitidaEm = retrato.gerada_em ? diaEmBrasilia(retrato.gerada_em) : retrato.entrada.data;
   const primeiroNome = retrato.cliente.nome.trim().split(/\s+/)[0];
+  const veiculo = veiculoNaFrase(retrato.veiculo.tipo, retrato.veiculo.modelo);
   const vendedorPrimeiroNome =
     retrato.vendedor.nome.trim().split(/\s+/)[0] || "o vendedor";
   const whatsapp = retrato.vendedor.whatsapp
@@ -191,11 +194,8 @@ export function Proposta({
             </p>
           </div>
           <h1 className="mt-7 max-w-xl text-[26px] font-bold leading-tight sm:text-3xl">
-            {primeiroNome}, aqui está a proteção do seu{" "}
-            <span className="text-ambar">
-              {retrato.veiculo.modelo.split(" ")[0]}
-            </span>
-            .
+            {primeiroNome}, aqui está a proteção {veiculo.de}{" "}
+            <span className="text-ambar">{veiculo.nome}</span>.
           </h1>
         </header>
 

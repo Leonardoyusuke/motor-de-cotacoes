@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdmin, type EstadoDaAcao } from "@/lib/auth";
-import { formatarReais, reaisParaCentavos, slug, soDigitos, UFS } from "@/lib/formato";
+import { celularNacional, formatarReais, reaisParaCentavos, slug, UFS } from "@/lib/formato";
 import { dataValida } from "@/lib/motor/normalizar";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 
@@ -520,7 +520,7 @@ export async function salvarUsuario(_e: EstadoDaAcao, dados: FormData): Promise<
   const senha = String(dados.get("senha") ?? "");
   const perfil = texto(dados, "perfil") === "admin" ? "admin" : "vendedor";
   const base_id = texto(dados, "base_id") || null;
-  const whatsapp = soDigitos(texto(dados, "whatsapp")) || null;
+  const whatsapp = celularNacional(texto(dados, "whatsapp")) || null;
   const ativo = dados.get("ativo") === "on";
 
   if (nome.length < 2) return { erro: "Informe o nome." };

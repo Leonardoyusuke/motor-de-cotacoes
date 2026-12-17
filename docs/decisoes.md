@@ -16,7 +16,11 @@
 
 **Veículo fora da tabela também vira cotação.** Fica registrada com o motivo (modelo fora da lista, ano não coberto, acima do teto, sem faixa), sem proposta. O vendedor e o administrador veem que aquele veículo já foi consultado.
 
-**A data da cotação pode ser outra que não hoje.** O padrão é hoje. Uma data anterior foi necessária para reproduzir o caso de conferência que usa a tabela antiga do Sudeste, e serve para refazer uma cotação com a tabela do dia em que foi prometida. Uma data futura usa a tabela que vai estar vigente naquele dia, como o playbook define, e a tela avisa quando a data escolhida está no futuro. Na primeira versão a data futura era recusada; a revisão mostrou que isso contrariava a regra de vigência.
+**A data da cotação pode ser outra que não hoje.** O padrão é hoje. Uma data anterior foi necessária para reproduzir o caso de conferência que usa a tabela antiga do Sudeste, e serve para refazer uma cotação com a tabela do dia em que foi prometida. Uma data futura usa a tabela que vai estar vigente naquele dia, como o playbook define, e a tela avisa quando a data escolhida está no futuro. Na primeira versão a data futura era recusada; a revisão mostrou que isso contrariava a regra de vigência. Com data antiga a proposta pode já nascer vencida (vale 7 dias a partir da data): a tela avisa o vendedor antes e depois de gerar, e a mensagem pronta do WhatsApp deixa de prometer validade.
+
+**Na proposta, o plano escolhido vem primeiro.** No cálculo, na tela de cotar e na cotação gravada os planos seguem a ordem do cadastro, como o playbook define. Na proposta, quando o cliente já escolheu, o plano escolhido aparece em destaque antes da outra opção.
+
+**Entrada com tipo errado é recusada antes das regras.** Se o cálculo recebe um campo com tipo que não é o esperado (tipo de veículo desconhecido, estado que não é texto, adicionais fora de lista), ele devolve `entrada_invalida` em vez de tentar aplicar as regras. Campo vazio ou ausente segue para a regra que trata dele.
 
 **A mensalidade não é editável.** Só muda por adicional e cupom. A adesão pode ser combinada por plano, e nunca fica negativa.
 
@@ -31,6 +35,8 @@
 **Base da negociação.** O vendedor cota sempre pela base dele. O administrador pode escolher a base, o que permite reproduzir qualquer caso de conferência.
 
 **Consulta FIPE.** A busca de marca, modelo, ano e valor usa uma API pública da tabela FIPE, chamada pelo servidor e guardada em cache por 24 horas. Se ela falhar, o vendedor digita os dados à mão, e o valor sempre pode ser corrigido.
+
+**Todo usuário tem WhatsApp.** O cadastro de usuário exige o número, porque é por ele que o cliente fala com o vendedor na proposta. No celular do cliente e no do usuário o sistema guarda só DDD e número: o 55 do país e o 0 da operadora, comuns em número colado, saem na entrada.
 
 **Sem cadastro aberto.** O cadastro fica desligado no Supabase. Como segunda barreira, todo usuário nasce desativado e só o administrador ativa: um cadastro feito direto na API do Supabase não enxergaria nada.
 

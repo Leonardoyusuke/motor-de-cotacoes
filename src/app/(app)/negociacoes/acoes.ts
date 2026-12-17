@@ -11,7 +11,7 @@ import {
   hojeEmBrasilia,
   numeroDaCotacao,
   reaisParaCentavos,
-  soDigitos,
+  celularNacional,
   UFS,
 } from "@/lib/formato";
 import { cotar } from "@/lib/motor/cotar";
@@ -39,7 +39,7 @@ export async function salvarNegociacao(
 
   const id = texto("id") || null;
   const cliente_nome = texto("cliente_nome");
-  const cliente_celular = soDigitos(texto("cliente_celular"));
+  const cliente_celular = celularNacional(texto("cliente_celular"));
   const cliente_email = texto("cliente_email").toLowerCase() || null;
   const veiculo_placa = formatarPlaca(texto("veiculo_placa")) || null;
   const veiculo_tipo = texto("veiculo_tipo");

@@ -70,13 +70,38 @@ export function soDigitos(texto: string | null | undefined): string {
   return (texto ?? "").replace(/\D/g, "");
 }
 
+/**
+ * Só o DDD e o número. Quem cola o celular como o WhatsApp mostra traz o 55 do
+ * país na frente, e quem disca com operadora traz um 0. Nenhum DDD começa por 0
+ * e nenhum número nacional passa de 11 dígitos, então os dois saem sem dúvida.
+ */
+export function celularNacional(texto: string | null | undefined): string {
+  let d = soDigitos(texto).replace(/^0+/, "");
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2).replace(/^0+/, "");
+  return d;
+}
+
 /** 11988887777 → (11) 98888-7777. */
 export function formatarCelular(texto: string | null | undefined): string {
-  const d = soDigitos(texto).slice(0, 11);
+  const d = celularNacional(texto).slice(0, 11);
   if (d.length <= 2) return d;
   if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
+/**
+ * Como a proposta e a mensagem chamam o veículo do cliente: "do seu Creta".
+ * Em moto e caminhão a primeira palavra do modelo é um código ("CB", "24-280"),
+ * então vai o tipo: "da sua moto", "do seu caminhão".
+ */
+export function veiculoNaFrase(
+  tipo: string | null | undefined,
+  modelo: string,
+): { de: string; nome: string } {
+  if (tipo === "moto") return { de: "da sua", nome: "moto" };
+  if (tipo === "caminhao") return { de: "do seu", nome: "caminhão" };
+  return { de: "do seu", nome: modelo.trim().split(" ")[0] };
 }
 
 /** ABC1D23 ou ABC1234, em maiúsculas e sem traço. */

@@ -295,7 +295,7 @@ export function EditorDeTabela({
                 </label>
                 <div className="col-span-2 text-xs font-semibold text-suave md:col-span-1">
                   <label htmlFor={`tipo-${f.chave}`}>Participação</label>
-                  <div className="grid grid-cols-[6rem_minmax(5.5rem,1fr)] gap-1">
+                  <div className="grid grid-cols-[7rem_minmax(5rem,1fr)] gap-1">
                     <select
                       id={`tipo-${f.chave}`}
                       className="campo px-2 py-2 text-sm"
@@ -331,7 +331,7 @@ export function EditorDeTabela({
                   <Dinheiro
                     rotulo={`Faixa ${i + 1}: adesão`}
                     valor={f.adesao_centavos}
-                    placeholder="padrão da tabela"
+                    placeholder="padrão"
                     aoMudar={(c) => mudar(f.chave, { adesao_centavos: c })}
                   />
                 </label>

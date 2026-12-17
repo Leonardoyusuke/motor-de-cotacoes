@@ -532,7 +532,7 @@ export function Cotador({
         ) : (
           <div
             className={`order-2 grid h-fit gap-4 lg:order-1 ${
-              resultado.planos.length > 1 ? "md:grid-cols-2" : "max-w-xl"
+              resultado.planos.length > 1 ? "md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : "max-w-xl"
             } ${simulando ? "opacity-70" : ""}`}
           >
             {resultado.planos.map((plano) => (
@@ -644,7 +644,12 @@ export function Cotador({
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-suave">Proposta válida até</dt>
-                  <dd className="num font-semibold">{formatarData(resultado.valida_ate)}</dd>
+                  <dd className="text-right font-semibold">
+                    <span className="num">{formatarData(resultado.valida_ate)}</span>
+                    {resultado.valida_ate < hoje && (
+                      <span className="block text-xs text-perigo">já vencida: pra enviar, use a data de hoje</span>
+                    )}
+                  </dd>
                 </div>
               </dl>
             </section>

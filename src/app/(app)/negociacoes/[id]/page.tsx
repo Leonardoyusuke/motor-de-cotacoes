@@ -14,6 +14,7 @@ import {
   NOMES_DAS_UFS,
   diaEmBrasilia,
   formatarCelular,
+  veiculoNaFrase,
   formatarData,
   formatarDataHora,
   formatarReais,
@@ -139,22 +140,32 @@ export default async function PaginaDaNegociacao({
                   const vencida = c.valida_ate != null && hoje > c.valida_ate;
                   const link = `${origem}/p/${c.token}`;
                   const vistas = c.proposta_visualizacoes?.[0]?.count ?? 0;
+                  const veiculo = veiculoNaFrase(n.veiculo_tipo, n.veiculo_modelo);
+                  // Proposta vencida não promete validade na mensagem pronta.
                   const mensagem =
                     `Olá, ${primeiroNome}! Aqui é ${perfil.nome.split(" ")[0]}, da ${MARCA.nome}. ` +
-                    `Segue a proposta de proteção do seu ${n.veiculo_modelo.split(" ")[0]}: ${link}\n` +
-                    `Ela vale até ${formatarData(c.valida_ate)}. Qualquer dúvida, é só me chamar.`;
+                    `Segue a proposta de proteção ${veiculo.de} ${veiculo.nome}: ${link}\n` +
+                    (vencida ? "" : `Ela vale até ${formatarData(c.valida_ate)}. `) +
+                    "Qualquer dúvida, é só me chamar.";
                   return (
                     <li
                       key={c.id}
                       className={`cartao p-5 ${c.id === recemGerada ? "border-verde ring-2 ring-verde" : ""}`}
                     >
-                      {c.id === recemGerada && (
-                        <p className="mb-3 rounded-lg bg-verde-claro px-3 py-2 text-sm font-semibold text-verde-forte">
-                          {c.status === "ok"
-                            ? "Cotação gerada. Agora é só enviar a proposta pro cliente."
-                            : "Cotação registrada como fora da tabela."}
-                        </p>
-                      )}
+                      {c.id === recemGerada &&
+                        (c.status === "ok" && vencida ? (
+                          <p className="mb-3 rounded-lg bg-ambar-claro px-3 py-2 text-sm font-semibold text-amber-900">
+                            Cotação gerada com a data de {formatarData(c.data)}: a proposta já está vencida
+                            (valia até {formatarData(c.valida_ate)}). Pra enviar ao cliente, gere outra com a
+                            data de hoje.
+                          </p>
+                        ) : (
+                          <p className="mb-3 rounded-lg bg-verde-claro px-3 py-2 text-sm font-semibold text-verde-forte">
+                            {c.status === "ok"
+                              ? "Cotação gerada. Agora é só enviar a proposta pro cliente."
+                              : "Cotação registrada como fora da tabela."}
+                          </p>
+                        ))}
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
                           <p className="font-display text-lg font-bold">

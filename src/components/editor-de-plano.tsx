@@ -188,7 +188,7 @@ export function EditorDePlano({
                   <input
                     aria-label={`Detalhe de ${nomeDoServico(s.servico)}`}
                     className="campo w-full py-2 text-sm sm:w-64"
-                    placeholder="Detalhe (ex.: 500km de ida e 500km de volta)"
+                    placeholder="Detalhe (opcional)"
                     value={s.detalhe}
                     onChange={(e) =>
                       mudarComp({
@@ -262,7 +262,7 @@ export function EditorDePlano({
                     <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm font-medium">
                       <input
                         type="checkbox"
-                        className="h-5 w-5 accent-verde"
+                        className="h-5 w-5 shrink-0 accent-verde"
                         checked={Boolean(item)}
                         onChange={(e) =>
                           mudarComp({

@@ -119,6 +119,7 @@ h1, h2, h3 {
     break-inside: avoid;
   }
   .proposta-titulo,
+  .proposta-resumo,
   .proposta-vendedor {
     break-after: avoid;
   }
