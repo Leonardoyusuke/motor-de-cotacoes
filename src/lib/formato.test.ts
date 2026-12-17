@@ -73,6 +73,10 @@ describe("celular do cliente", () => {
   it("o link do WhatsApp leva ao número do cliente, com o 55 uma vez só", () => {
     expect(linkDoWhatsApp(celularNacional("+55 11 98765-4321"))).toBe("https://wa.me/5511987654321");
     expect(linkDoWhatsApp("11987654321", "Olá")).toBe("https://wa.me/5511987654321?text=Ol%C3%A1");
+    // Número gravado por uma versão antiga, com o 0 na frente do DDD.
+    expect(linkDoWhatsApp("01134567890")).toBe("https://wa.me/551134567890");
+    expect(linkDoWhatsApp("1134567890")).toBe("https://wa.me/551134567890");
+    expect(linkDoWhatsApp(null)).toBe("https://wa.me/");
   });
 });
 

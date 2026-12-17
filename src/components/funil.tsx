@@ -20,7 +20,7 @@ export interface CartaoDoFunil {
 }
 
 export function Funil({ cartoes, mostrarVendedor }: { cartoes: CartaoDoFunil[]; mostrarVendedor: boolean }) {
-  const { mover, pendente, mensagem, dialogo } = useMoverEtapa();
+  const { mover, pendente, mensagem, dialogo, fecharMensagem } = useMoverEtapa();
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<string | null>(null);
   // No celular, uma etapa por vez.
@@ -35,12 +35,15 @@ export function Funil({ cartoes, mostrarVendedor }: { cartoes: CartaoDoFunil[]; 
     <div className={pendente ? "opacity-80" : ""}>
       {/* Gruda no alto da tela: quem moveu um cartão lá embaixo precisa ver a recusa. */}
       {mensagem.erro && (
-        <p
+        <div
           role="alert"
-          className="sticky top-[68px] z-10 mb-3 rounded-lg border border-perigo/30 bg-perigo-claro px-3 py-2 text-sm font-medium text-perigo shadow-sm lg:top-3"
+          className="sticky top-[68px] z-10 mb-3 flex items-start justify-between gap-3 rounded-lg border border-perigo/30 bg-perigo-claro px-3 py-2 text-sm font-medium text-perigo shadow-sm lg:top-3"
         >
-          {mensagem.erro}
-        </p>
+          <span>{mensagem.erro}</span>
+          <button type="button" onClick={fecharMensagem} className="shrink-0 font-semibold underline underline-offset-2">
+            Fechar
+          </button>
+        </div>
       )}
 
       <div role="tablist" aria-label="Etapas" className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:hidden">

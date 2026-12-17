@@ -139,8 +139,11 @@ export function EditorDeTabela({
         chave: proxima,
         categoria: aba,
         fipe_de_centavos: ultima ? ultima.fipe_ate_centavos + 1 : 0,
-        // Repete a largura da faixa anterior; sem faixa anterior, o administrador digita.
-        fipe_ate_centavos: ultima ? 2 * ultima.fipe_ate_centavos - ultima.fipe_de_centavos + 1 : 0,
+        // Repete a largura da faixa anterior (a primeira começa em 0,00 e as
+        // seguintes em ,01); sem faixa anterior, o administrador digita.
+        fipe_ate_centavos: ultima
+          ? 2 * ultima.fipe_ate_centavos - Math.max(ultima.fipe_de_centavos - 1, 0)
+          : 0,
         adesao_centavos: null,
         participacao_tipo: ultima?.participacao_tipo ?? "fixa",
         participacao_centavos: ultima?.participacao_centavos ?? 0,
@@ -293,7 +296,7 @@ export function EditorDeTabela({
                   FIPE até (R$)
                   <Dinheiro rotulo={`Faixa ${i + 1}: FIPE até`} valor={f.fipe_ate_centavos} aoMudar={(c) => mudar(f.chave, { fipe_ate_centavos: c ?? 0 })} />
                 </label>
-                <div className="col-span-2 text-xs font-semibold text-suave md:col-span-1">
+                <div className="col-span-2 text-xs font-semibold text-suave xl:col-span-1">
                   <label htmlFor={`tipo-${f.chave}`}>Participação</label>
                   <div className="grid grid-cols-[7rem_minmax(5rem,1fr)] gap-1">
                     <select

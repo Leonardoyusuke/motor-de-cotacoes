@@ -436,7 +436,7 @@ export async function salvarTabela(tabela: TabelaParaSalvar): Promise<EstadoDaAc
   for (const f of tabela.faixas) {
     if (!f.categoria) return { erro: "Há uma faixa sem categoria. Escolha a categoria dela." };
     const onde = `${nomeDaCategoria(f.categoria)}, faixa de ${reais(f.fipe_de_centavos)} até ${reais(f.fipe_ate_centavos)}`;
-    if (!inteiroPositivo(f.fipe_de_centavos) || !inteiroPositivo(f.fipe_ate_centavos)) {
+    if (!inteiroPositivo(f.fipe_de_centavos) || !inteiroPositivo(f.fipe_ate_centavos) || f.fipe_ate_centavos === 0) {
       return { erro: `${onde}: informe o valor FIPE de e até.` };
     }
     if (f.fipe_ate_centavos < f.fipe_de_centavos) {
@@ -525,11 +525,12 @@ export async function salvarUsuario(_e: EstadoDaAcao, dados: FormData): Promise<
 
   if (nome.length < 2) return { erro: "Informe o nome." };
   if (!base_id) return { erro: "Escolha a base do usuário: é ela que define o que ele pode cotar." };
-  // A proposta precisa dizer como falar com o vendedor: é por aqui.
-  if (!whatsapp) {
+  // A proposta precisa dizer como falar com o vendedor: é por aqui. Só quem está
+  // sendo desativado passa sem número: o administrador pode não saber o dele.
+  if (!whatsapp && (!id || ativo)) {
     return { erro: "Informe o WhatsApp com DDD: é por ele que o cliente fala com o vendedor na proposta." };
   }
-  if (whatsapp.length < 10 || whatsapp.length > 11) {
+  if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 11)) {
     return { erro: "O WhatsApp precisa ter DDD e número." };
   }
   if (senha && senha.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };

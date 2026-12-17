@@ -37,7 +37,7 @@ export function useMoverEtapa() {
     />
   ) : null;
 
-  return { mover, pendente, mensagem, dialogo };
+  return { mover, pendente, mensagem, dialogo, fecharMensagem: () => setMensagem({}) };
 }
 
 function DialogoDePerda({

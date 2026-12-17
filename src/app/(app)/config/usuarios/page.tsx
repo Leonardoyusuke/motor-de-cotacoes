@@ -46,7 +46,7 @@ function Campos({ u, bases, eu }: { u?: Usuario; bases: { id: string; nome: stri
             name="whatsapp"
             inputMode="tel"
             autoComplete="off"
-            required
+            required={!u}
             defaultValue={formatarCelular(u?.whatsapp)}
             className="campo num"
             placeholder="(11) 98888-7777"
@@ -57,9 +57,12 @@ function Campos({ u, bases, eu }: { u?: Usuario; bases: { id: string; nome: stri
             Perfil
           </label>
           <select id={`perfil-${sufixo}`} name="perfil" defaultValue={u?.perfil ?? "vendedor"} className="campo">
-            <option value="vendedor">Vendedor: cota e acompanha as suas negociações</option>
-            <option value="admin">Administrador: vê tudo e mexe na Configuração</option>
+            <option value="vendedor">Vendedor</option>
+            <option value="admin">Administrador</option>
           </select>
+          <p className="mt-1 text-xs text-suave">
+            Vendedor cota e acompanha as próprias negociações. Administrador vê tudo e mexe na Configuração.
+          </p>
         </div>
         <div>
           <label htmlFor={`base-${sufixo}`} className="rotulo">

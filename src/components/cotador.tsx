@@ -405,6 +405,12 @@ export function Cotador({
           ? "Data no futuro: vale a tabela vigente nesse dia."
           : `Vale a tabela vigente nesse dia. O normal é hoje (${formatarData(hoje)}).`}
       </p>
+      {resultado.status === "ok" && resultado.valida_ate < hoje && (
+        <p className="mt-1 text-xs font-semibold text-perigo">
+          Com essa data a proposta já nasce vencida (valia até {formatarData(resultado.valida_ate)}). Pra enviar
+          ao cliente, use a data de hoje.
+        </p>
+      )}
     </div>
   );
 

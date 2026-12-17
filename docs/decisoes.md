@@ -36,7 +36,7 @@
 
 **Consulta FIPE.** A busca de marca, modelo, ano e valor usa uma API pública da tabela FIPE, chamada pelo servidor e guardada em cache por 24 horas. Se ela falhar, o vendedor digita os dados à mão, e o valor sempre pode ser corrigido.
 
-**Todo usuário tem WhatsApp.** O cadastro de usuário exige o número, porque é por ele que o cliente fala com o vendedor na proposta. No celular do cliente e no do usuário o sistema guarda só DDD e número: o 55 do país e o 0 da operadora, comuns em número colado, saem na entrada.
+**Todo usuário ativo tem WhatsApp.** Criar um usuário ou mantê-lo ativo exige o número, porque é por ele que o cliente fala com o vendedor na proposta. No celular do cliente e no do usuário o sistema guarda só DDD e número: o 55 do país e o 0 na frente do DDD, comuns em número colado, saem na entrada. Número de 12 ou 13 dígitos começando por 55 é lido como código do país; por isso, num número de DDD 55 já completo, um dígito a mais muda a leitura em vez de ser ignorado.
 
 **Sem cadastro aberto.** O cadastro fica desligado no Supabase. Como segunda barreira, todo usuário nasce desativado e só o administrador ativa: um cadastro feito direto na API do Supabase não enxergaria nada.
 

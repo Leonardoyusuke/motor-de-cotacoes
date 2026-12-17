@@ -72,8 +72,10 @@ export function soDigitos(texto: string | null | undefined): string {
 
 /**
  * Só o DDD e o número. Quem cola o celular como o WhatsApp mostra traz o 55 do
- * país na frente, e quem disca com operadora traz um 0. Nenhum DDD começa por 0
- * e nenhum número nacional passa de 11 dígitos, então os dois saem sem dúvida.
+ * país na frente, e há quem escreva o DDD com 0 ("011"). Nenhum DDD começa por
+ * 0 e nenhum número nacional passa de 11 dígitos, então os dois saem.
+ * Com 12 ou 13 dígitos começando por 55, o 55 é lido como o país: num número de
+ * DDD 55 já completo, um dígito a mais muda a leitura em vez de ser ignorado.
  */
 export function celularNacional(texto: string | null | undefined): string {
   let d = soDigitos(texto).replace(/^0+/, "");
@@ -115,7 +117,7 @@ export function numeroDaCotacao(numero: number): string {
 
 /** Link do WhatsApp com mensagem pronta. Número brasileiro sem o 55 ganha o 55. */
 export function linkDoWhatsApp(celular: string | null | undefined, mensagem?: string): string {
-  let numero = soDigitos(celular);
+  let numero = celularNacional(celular);
   if (numero.length === 10 || numero.length === 11) numero = `55${numero}`;
   const texto = mensagem ? `?text=${encodeURIComponent(mensagem)}` : "";
   return `https://wa.me/${numero}${texto}`;
