@@ -40,7 +40,7 @@ export function Funil({ cartoes, mostrarVendedor }: { cartoes: CartaoDoFunil[]; 
           className="sticky top-[68px] z-10 mb-3 flex items-start justify-between gap-3 rounded-lg border border-perigo/30 bg-perigo-claro px-3 py-2 text-sm font-medium text-perigo shadow-sm lg:top-3"
         >
           <span>{mensagem.erro}</span>
-          <button type="button" onClick={fecharMensagem} className="shrink-0 font-semibold underline underline-offset-2">
+          <button type="button" onClick={fecharMensagem} className="-my-3 shrink-0 py-3 font-semibold underline underline-offset-2">
             Fechar
           </button>
         </div>

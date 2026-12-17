@@ -132,7 +132,9 @@ export function EditorDeTabela({
 
   function novaFaixa() {
     setEstado({});
-    const ultima = daAba[daAba.length - 1];
+    // Faixa anterior ainda em branco (0,00 até 0,00) não serve de base: a nova nasce em branco também.
+    const anterior = daAba[daAba.length - 1];
+    const ultima = anterior && anterior.fipe_ate_centavos > 0 ? anterior : undefined;
     setFaixas((lista) => [
       ...lista,
       {
