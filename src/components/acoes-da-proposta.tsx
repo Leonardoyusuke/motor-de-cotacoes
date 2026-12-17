@@ -27,7 +27,10 @@ export function AcoesDaProposta({
     try {
       await navigator.clipboard.writeText(link);
     } catch {
+      // Sem acesso à área de transferência, o link aparece pra copiar à mão;
+      // aí não dá pra saber se foi copiado, então o botão não diz que foi.
       window.prompt("Copie o link da proposta:", link);
+      return;
     }
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2500);

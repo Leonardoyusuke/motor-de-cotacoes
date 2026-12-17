@@ -139,7 +139,8 @@ export function EditorDeTabela({
         chave: proxima,
         categoria: aba,
         fipe_de_centavos: ultima ? ultima.fipe_ate_centavos + 1 : 0,
-        fipe_ate_centavos: ultima ? ultima.fipe_ate_centavos + 1000000 : 1500000,
+        // Repete a largura da faixa anterior; sem faixa anterior, o administrador digita.
+        fipe_ate_centavos: ultima ? 2 * ultima.fipe_ate_centavos - ultima.fipe_de_centavos + 1 : 0,
         adesao_centavos: null,
         participacao_tipo: ultima?.participacao_tipo ?? "fixa",
         participacao_centavos: ultima?.participacao_centavos ?? 0,

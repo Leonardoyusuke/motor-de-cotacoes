@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAdmin, type EstadoDaAcao } from "@/lib/auth";
-import { reaisParaCentavos, slug, soDigitos, UFS } from "@/lib/formato";
+import { formatarReais, reaisParaCentavos, slug, soDigitos, UFS } from "@/lib/formato";
 import { dataValida } from "@/lib/motor/normalizar";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 
@@ -428,10 +428,14 @@ export async function salvarTabela(tabela: TabelaParaSalvar): Promise<EstadoDaAc
   }
 
   // Confere faixa por faixa e depois se alguma se sobrepõe na mesma categoria.
+  // A mensagem aponta a faixa do jeito que ela aparece na tela: a categoria (a aba) e os valores.
+  const { data: categorias } = await supabase.from("categorias").select("id, nome");
+  const nomeDaCategoria = (id: string) => categorias?.find((c) => c.id === id)?.nome ?? id;
+  const reais = (centavos: unknown) => (inteiroPositivo(centavos) ? formatarReais(centavos) : "?");
   const porCategoria = new Map<string, FaixaParaSalvar[]>();
-  for (const [i, f] of tabela.faixas.entries()) {
-    const onde = `Faixa ${i + 1}`;
-    if (!f.categoria) return { erro: `${onde}: escolha a categoria.` };
+  for (const f of tabela.faixas) {
+    if (!f.categoria) return { erro: "Há uma faixa sem categoria. Escolha a categoria dela." };
+    const onde = `${nomeDaCategoria(f.categoria)}, faixa de ${reais(f.fipe_de_centavos)} até ${reais(f.fipe_ate_centavos)}`;
     if (!inteiroPositivo(f.fipe_de_centavos) || !inteiroPositivo(f.fipe_ate_centavos)) {
       return { erro: `${onde}: informe o valor FIPE de e até.` };
     }
@@ -456,9 +460,8 @@ export async function salvarTabela(tabela: TabelaParaSalvar): Promise<EstadoDaAc
     const ordenadas = [...faixas].sort((a, b) => a.fipe_de_centavos - b.fipe_de_centavos);
     for (let i = 1; i < ordenadas.length; i++) {
       if (ordenadas[i].fipe_de_centavos <= ordenadas[i - 1].fipe_ate_centavos) {
-        const { data: c } = await supabase.from("categorias").select("nome").eq("id", categoria).maybeSingle();
         return {
-          erro: `Na categoria ${c?.nome ?? categoria} há faixas que se sobrepõem. Cada valor FIPE só pode cair numa faixa.`,
+          erro: `${nomeDaCategoria(categoria)}: a faixa que começa em ${formatarReais(ordenadas[i].fipe_de_centavos)} se sobrepõe à que vai até ${formatarReais(ordenadas[i - 1].fipe_ate_centavos)}. Cada valor FIPE só pode cair numa faixa.`,
         };
       }
     }
@@ -522,7 +525,11 @@ export async function salvarUsuario(_e: EstadoDaAcao, dados: FormData): Promise<
 
   if (nome.length < 2) return { erro: "Informe o nome." };
   if (!base_id) return { erro: "Escolha a base do usuário: é ela que define o que ele pode cotar." };
-  if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 11)) {
+  // A proposta precisa dizer como falar com o vendedor: é por aqui.
+  if (!whatsapp) {
+    return { erro: "Informe o WhatsApp com DDD: é por ele que o cliente fala com o vendedor na proposta." };
+  }
+  if (whatsapp.length < 10 || whatsapp.length > 11) {
     return { erro: "O WhatsApp precisa ter DDD e número." };
   }
   if (senha && senha.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };

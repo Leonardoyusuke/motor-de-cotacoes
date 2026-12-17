@@ -159,12 +159,17 @@ function PlanoCartao({
                   <span className="flex items-center gap-2.5">
                     <input
                       type="checkbox"
-                      className="h-5 w-5 accent-verde"
+                      className="h-5 w-5 shrink-0 accent-verde"
                       checked={marcados.has(a.adicional)}
                       disabled={travado || bloqueado}
                       onChange={(e) => aoMarcarAdicional(a.adicional, e.target.checked)}
                     />
-                    {a.nome}
+                    <span>
+                      {a.nome}
+                      {bloqueado && (
+                        <span className="block text-xs font-normal">Não vai junto com outro adicional marcado</span>
+                      )}
+                    </span>
                   </span>
                   <span className="num shrink-0 font-semibold">
                     {a.preco_centavos > 0 ? `+ ${formatarReais(a.preco_centavos)}` : "sem custo"}

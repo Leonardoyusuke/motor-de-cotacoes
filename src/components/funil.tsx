@@ -33,8 +33,12 @@ export function Funil({ cartoes, mostrarVendedor }: { cartoes: CartaoDoFunil[]; 
 
   return (
     <div className={pendente ? "opacity-80" : ""}>
+      {/* Gruda no alto da tela: quem moveu um cartão lá embaixo precisa ver a recusa. */}
       {mensagem.erro && (
-        <p role="alert" className="mb-3 rounded-lg bg-perigo-claro px-3 py-2 text-sm font-medium text-perigo">
+        <p
+          role="alert"
+          className="sticky top-[68px] z-10 mb-3 rounded-lg border border-perigo/30 bg-perigo-claro px-3 py-2 text-sm font-medium text-perigo shadow-sm lg:top-3"
+        >
           {mensagem.erro}
         </p>
       )}

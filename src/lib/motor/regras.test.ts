@@ -307,4 +307,22 @@ describe("entrada inválida", () => {
     expect(codigo({ valor_fipe_centavos: -1 })).toBe("entrada_invalida");
     expect(codigo({ valor_fipe_centavos: 100.5 })).toBe("entrada_invalida");
   });
+
+  it("nunca quebra: tipo herdado de objeto e campos de tipo trocado também são entrada inválida", () => {
+    for (const tipo of ["constructor", "toString", "hasOwnProperty", "valueOf", "__proto__"]) {
+      expect(codigo({ tipo: tipo as never })).toBe("entrada_invalida");
+    }
+    expect(codigo({ tipo: 1 as never })).toBe("entrada_invalida");
+    expect(codigo({ uf: 35 as never })).toBe("entrada_invalida");
+    expect(codigo({ uf: {} as never })).toBe("entrada_invalida");
+    expect(codigo({ marca: 123 as never })).toBe("entrada_invalida");
+    expect(codigo({ modelo: [] as never })).toBe("entrada_invalida");
+    expect(codigo({ adicionais: { principal: 5 } as never })).toBe("entrada_invalida");
+  });
+
+  it("campo de texto vazio ou ausente continua valendo como antes", () => {
+    // Sem estado, a base de uma regional só responde por ela (R2); aqui a base atende várias.
+    expect(codigo({ uf: undefined })).toBe("uf_obrigatoria");
+    expect(codigo({ uf: null as never })).toBe("uf_obrigatoria");
+  });
 });

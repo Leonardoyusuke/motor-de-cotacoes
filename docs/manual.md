@@ -51,7 +51,7 @@ Errou alguma coisa? Use **Editar dados** ou **Nova cotação**. A cotação anti
 - **Enviar no WhatsApp** abre a conversa com o cliente, com a mensagem e o link prontos.
 - **Copiar link** serve para mandar por outro canal.
 
-O cliente abre o link sem precisar de senha, no celular ou no computador. Você vê na negociação quando ele abriu.
+O cliente abre o link sem precisar de senha, no celular ou no computador. Você vê na negociação se ele abriu e quantas vezes.
 
 <img src="manual/06-proposta-celular.png" alt="Proposta aberta no celular do cliente" width="320">
 

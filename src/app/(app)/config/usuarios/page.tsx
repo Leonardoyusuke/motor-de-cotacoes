@@ -46,6 +46,7 @@ function Campos({ u, bases, eu }: { u?: Usuario; bases: { id: string; nome: stri
             name="whatsapp"
             inputMode="tel"
             autoComplete="off"
+            required
             defaultValue={formatarCelular(u?.whatsapp)}
             className="campo num"
             placeholder="(11) 98888-7777"

@@ -279,7 +279,7 @@ export function FormularioNegociacao({
                   type="button"
                   aria-pressed={tipo === t.id}
                   onClick={() => trocarTipo(t.id)}
-                  className={`min-h-11 cursor-pointer rounded-lg border px-3 py-2 text-[15px] font-semibold transition-colors ${
+                  className={`min-h-11 cursor-pointer rounded-lg border px-1 py-2 text-sm font-semibold transition-colors min-[360px]:px-3 min-[360px]:text-[15px] ${
                     tipo === t.id
                       ? "border-verde bg-verde text-white"
                       : "border-linha bg-white text-tinta hover:bg-papel"

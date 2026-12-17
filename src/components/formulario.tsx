@@ -56,6 +56,8 @@ export function Formulario({
       // limparia os campos quando a ação volta, mesmo com erro, e o vendedor
       // perderia o que digitou por causa de um celular incompleto. Se a conexão
       // cair no envio, o aviso aparece aqui e os campos continuam preenchidos.
+      // Se o navegador barra um campo, o aviso do envio anterior não vale mais.
+      onInvalid={() => setEstadoComJs({})}
       onSubmit={(evento) => {
         evento.preventDefault();
         const botao = (evento.nativeEvent as SubmitEvent).submitter;
